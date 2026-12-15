@@ -10,4 +10,5 @@ export const toolLinks: ToolLink[] = [
   { hash: '#/recap', en: 'Home hunt recap', ar: 'ملخص بحث السكن' },
   { hash: '#/sessions', en: 'Open sessions', ar: 'جلسات مفتوحة' },
   { hash: '#/manage', en: 'My session booking', ar: 'حجز الجلسة' },
+  { hash: '#/desk', en: 'Team sign-in', ar: 'دخول الفريق' },
 ];
