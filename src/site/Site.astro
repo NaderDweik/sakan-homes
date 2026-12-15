@@ -4,6 +4,8 @@ import Logo from './Logo.astro';
 import { heroArt, emptyArt } from './art';
 import Photo from '../Photo.astro';
 import { photosFor } from '../photo';
+import AreaMatcher from '../features/area-matcher/AreaMatcher.astro';
+import { strings as matcher } from '../features/area-matcher/strings';
 
 interface Props { lang: 'en' | 'ar'; }
 const { lang } = Astro.props;
@@ -111,6 +113,7 @@ const roomPhotos = Object.fromEntries(
             <li><a class="sk-chip sk-chip--link" href="#/listings">{a.name[lang]}</a></li>
           ))}
         </ul>
+        <p class="sk-block--tight"><a class="sk-link" href="#/areas">{matcher[lang].homeLink}</a></p>
       </div>
     </section>
 
@@ -264,6 +267,9 @@ const roomPhotos = Object.fromEntries(
       </div>
     </section>
 
+    <!-- ================= AREA MATCHER ================= -->
+    <AreaMatcher lang={lang} />
+
     <!-- ================= VISITS ================= -->
     <section class="sk-view" data-view="visit" aria-labelledby="sk-h-visit" hidden>
       <div class="sk-wrap sk-page-head">
@@ -358,6 +364,7 @@ const roomPhotos = Object.fromEntries(
         <h2 class="sk-foot__h">{t.footer.navTitle}</h2>
         <ul class="sk-foot__links">
           {t.nav.items.map((i) => <li><a href={i.href}>{i.label}</a></li>)}
+          <li><a href="#/areas">{matcher[lang].footLink}</a></li>
         </ul>
       </div>
     </div>
