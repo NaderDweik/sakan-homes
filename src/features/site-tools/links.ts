@@ -7,4 +7,5 @@ export const toolLinks: ToolLink[] = [
   { hash: '#/privacy', en: 'Your data', ar: 'بياناتك' },
   { hash: '#/lease', en: 'Lease explainer', ar: 'شارح عقد الإيجار' },
   { hash: '#/shortlist', en: 'Share shortlist', ar: 'القائمة المختصرة' },
+  { hash: '#/recap', en: 'Home hunt recap', ar: 'ملخص بحث السكن' },
 ];

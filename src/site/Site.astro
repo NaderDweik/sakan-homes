@@ -17,6 +17,8 @@ import ThemeToggle from '../features/evening-theme/ThemeToggle.astro';
 import ViewingChecklist from '../features/viewing-checklist/ViewingChecklist.astro';
 import LeaseExplainer from '../features/lease-explainer/LeaseExplainer.astro';
 import ShareShortlist from '../features/share-shortlist/ShareShortlist.astro';
+import HomeRecap from '../features/home-hunt-recap/HomeRecap.astro';
+import { en as recapEn, ar as recapAr } from '../features/home-hunt-recap/strings';
 import { en as shareEn, ar as shareAr } from '../features/share-shortlist/strings';
 import { strings as checklist } from '../features/viewing-checklist/strings';
 import SunExposure from '../features/sun-exposure/SunExposure.astro';
@@ -312,6 +314,7 @@ const roomPhotos = Object.fromEntries(
     <ViewingChecklist lang={lang} />
     <LeaseExplainer lang={lang} />
     <ShareShortlist lang={lang} />
+    <HomeRecap lang={lang} />
 
     <!-- ================= SUN EXPOSURE ================= -->
     <SunExposure lang={lang} />
@@ -385,6 +388,7 @@ const roomPhotos = Object.fromEntries(
           <h2 class="sk-h3" id="sk-h-mine">{t.visit.myTitle}</h2>
           <p class="sk-note" data-sk-mine-empty>{t.visit.myEmpty}</p>
           <ul class="sk-mine" data-sk-mine></ul>
+          <p class="sk-block--tight"><a class="sk-link" href="#/recap">{lang === 'ar' ? recapAr.linkText : recapEn.linkText}</a></p>
         </aside>
       </div>
     </section>
