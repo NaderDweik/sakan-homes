@@ -1,4 +1,5 @@
 ---
+import ManageBooking from '../features/manage-booking/Manage.astro';
 import Sessions from '../features/sessions/Sessions.astro';
 import PrivacyCentre from '../features/privacy-centre/PrivacyCentre.astro';
 import OfflineApp from '../features/offline-app/OfflineApp.astro';
@@ -399,6 +400,7 @@ const roomPhotos = Object.fromEntries(
     <OfflineApp lang={lang} />
     <PrivacyCentre lang={lang} />
     <Sessions lang={lang} />
+    <ManageBooking lang={lang} />
     <section class="sk-view sk-missing" data-view="missing" aria-labelledby="sk-h-missing" hidden>
       <div class="sk-wrap sk-missing__card">
         <p class="sk-kicker">{t.missing.kicker}</p>
