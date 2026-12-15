@@ -1,0 +1,160 @@
+---
+// View #/commute: choose the area you work in and how you travel, and see every flat ranked by estimated time. Choice saved on this device.
+import { areas, listings, content } from '../../site/content';
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const areaName = (id: string) => areas.find((a) => a.id === id)?.name[lang] ?? id;
+const data = JSON.stringify({
+  s,
+  lang,
+  currency: content[lang].common.currency,
+  storeKey: 'commute',
+  areas: areas.map((a) => ({ id: a.id, name: a.name[lang] })),
+  homes: listings.map((l) => ({ id: l.id, title: l.title[lang], kind: l.kind, area: l.area, areaName: areaName(l.area), price: l.price })),
+}).split('<').join('\\u003c');
+---
+<section class="sk-view" data-view="commute" aria-labelledby="cf-h" data-commute={data} hidden>
+  <div class="sk-wrap sk-page-head">
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="cf-h" tabindex="-1" data-sk-title>{s.title}</h1>
+    <p class="sk-lede sk-lede--sm">{s.lead}</p>
+  </div>
+
+  <div class="sk-wrap cf-page">
+    <form class="sk-card-panel cf-setup" data-cf-form novalidate>
+      <div class="sk-field">
+        <label for="cf-work">{s.workLabel}</label>
+        <select id="cf-work" aria-describedby="cf-err" data-cf-work>
+          <option value="">{s.pickArea}</option>
+          {areas.map((a) => <option value={a.id}>{a.name[lang]}</option>)}
+        </select>
+        <p class="sk-err" id="cf-err" data-cf-err></p>
+      </div>
+      <fieldset class="sk-seg">
+        <legend>{s.modeLabel}</legend>
+        <label><input type="radio" name="cf-mode" value="car" checked data-cf-mode /><span>{s.modeCar}</span></label>
+        <label><input type="radio" name="cf-mode" value="bus" data-cf-mode /><span>{s.modeBus}</span></label>
+      </fieldset>
+      <p class="sk-hint">{s.estimate}</p>
+      <p class="sk-hint" data-cf-saved aria-live="polite"></p>
+    </form>
+
+    <div class="cf-main">
+      <p class="cf-summary" aria-live="polite" data-cf-summary>{s.summaryNone}</p>
+      <ol class="cf-list" data-cf-list></ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { loadKey, saveKey } from '../../site/logic';
+  import { cleanCommute, isArea, rankByCommute, type Mode } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-commute]');
+  const workSel = root?.querySelector<HTMLSelectElement>('[data-cf-work]');
+  const errEl = root?.querySelector<HTMLElement>('[data-cf-err]');
+  const summary = root?.querySelector<HTMLElement>('[data-cf-summary]');
+  const list = root?.querySelector<HTMLElement>('[data-cf-list]');
+  const savedEl = root?.querySelector<HTMLElement>('[data-cf-saved]');
+
+  if (root && workSel && errEl && summary && list && savedEl) {
+    const d = JSON.parse(root.dataset.commute ?? '{}') as {
+      s: Record<string, any>;
+      lang: 'en' | 'ar';
+      currency: string;
+      storeKey: string;
+      areas: { id: string; name: string }[];
+      homes: { id: string; title: string; kind: 'rent' | 'buy'; area: string; areaName: string; price: number }[];
+    };
+    const t = d.s;
+    const fmt = new Intl.NumberFormat('en-US');
+    const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const modeWord = (m: Mode) => (m === 'bus' ? t.byBus : t.byCar);
+    const modeOf = () => (root.querySelector<HTMLInputElement>('[data-cf-mode]:checked')?.value === 'bus' ? 'bus' : 'car') as Mode;
+    const homeById = new Map(d.homes.map((h) => [h.id, h]));
+
+    const saved = cleanCommute(loadKey<unknown>(d.storeKey, null));
+    if (saved) {
+      workSel.value = saved.work;
+      root.querySelectorAll<HTMLInputElement>('[data-cf-mode]').forEach((r) => (r.checked = r.value === saved.mode));
+    }
+
+    /** Ranks the flats for the chosen work area and mode. Reads the form when it runs. */
+    const render = () => {
+      const work = workSel.value;
+      list.replaceChildren();
+      if (!isArea(work)) {
+        summary.textContent = t.summaryNone;
+        return;
+      }
+      const mode = modeOf();
+      const ranked = rankByCommute(work, mode);
+      summary.textContent = fill(t.summary, { n: ranked.length, mode: modeWord(mode) });
+      ranked.forEach((r) => {
+        const home = homeById.get(r.listing.id);
+        if (!home) return;
+        const li = document.createElement('li');
+        li.className = 'cf-row';
+        const a = document.createElement('a');
+        a.className = 'sk-link cf-title';
+        a.href = `#/property?id=${home.id}`;
+        a.textContent = home.title;
+        const meta = document.createElement('p');
+        meta.className = 'cf-meta';
+        const price = `${fmt.format(home.price)} ${d.currency}${home.kind === 'rent' ? ` ${t.perMonth}` : ''}`;
+        meta.textContent = `${home.areaName} · ${price}`;
+        const time = document.createElement('p');
+        time.className = 'cf-time';
+        time.textContent = home.area === work ? t.sameArea : fill(t.about, { n: r.minutes, mode: modeWord(mode) });
+        li.append(a, meta, time);
+        if (r.minutes === ranked[0].minutes) {
+          const badge = document.createElement('span');
+          badge.className = 'cf-badge';
+          badge.textContent = t.quickest;
+          li.append(badge);
+        }
+        list.append(li);
+      });
+      saveKey(d.storeKey, { work, mode });
+      savedEl.textContent = t.saved;
+    };
+
+    workSel.addEventListener('change', () => {
+      if (!isArea(workSel.value)) {
+        errEl.textContent = t.errWork;
+        workSel.setAttribute('aria-invalid', 'true');
+        render();
+        return;
+      }
+      errEl.textContent = '';
+      workSel.setAttribute('aria-invalid', 'false');
+      render();
+    });
+    root.querySelectorAll<HTMLInputElement>('[data-cf-mode]').forEach((r) => r.addEventListener('change', () => render()));
+
+    render();
+  }
+</script>
+
+<style is:global>
+  .cf-page { display: grid; gap: 24px; padding-block: 8px 72px; min-width: 0; }
+  .cf-setup { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .cf-setup > p { margin: 0; }
+  .cf-setup .sk-err { margin: 0; }
+  .cf-setup [aria-invalid='true'] { border-color: var(--sk-danger); }
+  .cf-main { display: grid; gap: 14px; min-width: 0; align-content: start; }
+  .cf-summary { margin: 0; font-weight: 600; }
+  .cf-list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .cf-row { position: relative; display: grid; gap: 4px; padding-block: 14px; border-bottom: 1px solid var(--sk-line); min-width: 0; }
+  .cf-title { min-height: 44px; display: inline-flex; align-items: center; overflow-wrap: anywhere; }
+  .cf-meta, .cf-time { margin: 0; font-size: 15px; }
+  .cf-meta { color: var(--sk-muted); }
+  .cf-time { font-weight: 700; }
+  .cf-badge { justify-self: start; padding: 2px 10px; border-radius: 999px; background: var(--sk-brass-deep); color: var(--sk-on-deep); font-size: 13px; font-weight: 700; }
+  @media (min-width: 900px) {
+    .cf-page { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: start; }
+  }
+</style>
