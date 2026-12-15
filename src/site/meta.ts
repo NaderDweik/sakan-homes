@@ -25,6 +25,7 @@ export const meta: DemoMeta = {
       'Mortgage and rent affordability calculator',
       'Viewing picker with real free slots',
       'Area matcher ranks Amman neighbourhoods by your priorities',
+      'True monthly cost adds service fee, heating, water and commute to rent',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -33,12 +34,13 @@ export const meta: DemoMeta = {
       'حاسبة للقسط وقدرة الإيجار',
       'حجز معاينة مع مواعيد فارغة فعلياً',
       'مطابقة المنطقة ترتب أحياء عمّان حسب أولوياتك',
+      'التكلفة الشهرية الحقيقية تضيف الخدمات والتدفئة والمياه والمواصلات إلى الإيجار',
     ],
   },
-  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas'],
+  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost'],
   pages: {
-    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher'],
-    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة'],
+    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost'],
+    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية'],
   },
   palette: [
     { name: { en: 'Green-black', ar: 'أخضر أسود' }, hex: '#0f1d19' },
