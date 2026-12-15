@@ -27,6 +27,7 @@ export const meta: DemoMeta = {
       'Area matcher ranks Amman neighbourhoods by your priorities',
       'True monthly cost adds service fee, heating, water and commute to rent',
       'Rent or buy chart shows the year buying becomes cheaper',
+      'Viewing checklist rates water, sun and noise for each flat',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -37,12 +38,13 @@ export const meta: DemoMeta = {
       'مطابقة المنطقة ترتب أحياء عمّان حسب أولوياتك',
       'التكلفة الشهرية الحقيقية تضيف الخدمات والتدفئة والمياه والمواصلات إلى الإيجار',
       'رسم تأجير أم شراء يبين السنة التي يصبح فيها الشراء أرخص',
+      'قائمة فحص المعاينة تقيّم ضغط المياه والضوء والضجيج لكل شقة',
     ],
   },
-  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy'],
+  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist'],
   pages: {
-    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy'],
-    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء'],
+    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist'],
+    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص'],
   },
   palette: [
     { name: { en: 'Green-black', ar: 'أخضر أسود' }, hex: '#0f1d19' },

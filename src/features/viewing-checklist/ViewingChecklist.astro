@@ -1,0 +1,203 @@
+---
+// View #/checklist: rate each flat on the day of the viewing, keep notes, and see every checked flat ranked.
+import { listings, areas } from '../../site/content';
+import { strings } from './strings';
+import { ASPECTS } from './logic';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const levels = [0, 1, 2, 3, 4, 5];
+const rows = [
+  { name: 'water', label: s.water },
+  { name: 'sun', label: s.sun },
+  { name: 'noise', label: s.noise },
+  { name: 'score', label: s.score },
+] as const;
+const areaName = (id: string) => areas.find((a) => a.id === id)?.name[lang] ?? id;
+const data = JSON.stringify({
+  ids: listings.map((l) => l.id),
+  names: Object.fromEntries(listings.map((l) => [l.id, `${l.title[lang]} · ${areaName(l.area)}`])),
+  levels: s.levels,
+  saved: s.saved,
+  unsaved: s.unsaved,
+  average: s.average,
+  open: s.open,
+  home: s.home,
+  none: s.none,
+  storeKey: 'checklists',
+  aspects: ASPECTS,
+}).split('<').join('\\u003c');
+---
+<section class="sk-view" data-view="checklist" aria-labelledby="cl-h" data-cl={data} hidden>
+  <div class="sk-wrap sk-page-head">
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="cl-h" tabindex="-1" data-sk-title>{s.title}</h1>
+    <p class="sk-lede sk-lede--sm">{s.lead}</p>
+  </div>
+
+  <div class="sk-wrap cl-page">
+    <form class="sk-card-panel cl-form" data-cl-form>
+      <div class="sk-field">
+        <label for="cl-flat">{s.flat}</label>
+        <select id="cl-flat" name="flat" data-cl-flat>
+          {listings.map((l) => (
+            <option value={l.id}>{l.title[lang]} · {areaName(l.area)}</option>
+          ))}
+        </select>
+      </div>
+
+      {rows.map((r) => (
+        <fieldset class="sk-seg cl-q">
+          <legend>{r.label}</legend>
+          {levels.map((n) => (
+            <label>
+              <input type="radio" name={r.name} value={n} checked={n === 0} />
+              <span>{s.levels[n]}</span>
+            </label>
+          ))}
+        </fieldset>
+      ))}
+
+      <div class="sk-field">
+        <label for="cl-notes">{s.notes}</label>
+        <textarea id="cl-notes" name="notes" rows="5" maxlength="500" aria-describedby="cl-notes-hint"></textarea>
+        <p class="sk-hint" id="cl-notes-hint">{s.notesHint}</p>
+      </div>
+      <p class="sk-hint" data-cl-saved aria-live="polite">{s.unsaved}</p>
+    </form>
+
+    <div class="sk-card-panel cl-mine">
+      <h2 class="sk-h3">{s.mineTitle}</h2>
+      <p class="sk-hint" data-cl-none hidden>{s.none}</p>
+      <ol class="cl-list" data-cl-list></ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { loadKey, saveKey, localToday } from '../../site/logic';
+  import { cleanChecks, updateCheck, ranked, emptyCheck, cleanRating, cleanNotes, type Check, type Checks } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-cl]');
+  const form = root?.querySelector<HTMLFormElement>('[data-cl-form]');
+  const flat = root?.querySelector<HTMLSelectElement>('[data-cl-flat]');
+  const saved = root?.querySelector<HTMLElement>('[data-cl-saved]');
+  const list = root?.querySelector<HTMLElement>('[data-cl-list]');
+  const none = root?.querySelector<HTMLElement>('[data-cl-none]');
+
+  if (root && form && flat && saved && list && none) {
+    const d = JSON.parse(root.dataset.cl ?? '{}') as {
+      ids: string[]; names: Record<string, string>; levels: string[]; saved: string; unsaved: string; average: string;
+      open: string; home: string; none: string; storeKey: string; aspects: string[];
+    };
+    let all: Checks = cleanChecks(loadKey<unknown>(d.storeKey, {}), d.ids);
+    let id = d.ids[0];
+
+    const idFromHash = (): string | null => {
+      const q = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+      const want = q.get('id');
+      return want && d.ids.includes(want) ? want : null;
+    };
+
+    const fillForm = () => {
+      const c: Check = all[id] ?? emptyCheck();
+      flat.value = id;
+      for (const key of [...d.aspects, 'score']) {
+        const input = form.querySelector<HTMLInputElement>(`input[name="${key}"][value="${c[key as keyof Check]}"]`);
+        if (input) input.checked = true;
+      }
+      (form.elements.namedItem('notes') as HTMLTextAreaElement).value = c.notes;
+      saved.textContent = c.updated ? d.saved.replace('{d}', c.updated) : d.unsaved;
+    };
+
+    const renderList = () => {
+      const items = ranked(all);
+      list.replaceChildren();
+      none.hidden = items.length > 0;
+      for (const { id: fid, check, average } of items) {
+        const li = document.createElement('li');
+        li.className = 'cl-list__item';
+        const title = document.createElement('strong');
+        title.textContent = d.names[fid] ?? fid;
+        const meta = document.createElement('p');
+        meta.className = 'sk-hint';
+        const score = `${d.levels[check.score] ?? ''}`;
+        meta.textContent = [
+          check.score ? `${score}` : '',
+          average !== null ? `${d.average} ${average.toFixed(1)} / 5` : '',
+        ].filter(Boolean).join(' · ');
+        const pick = document.createElement('button');
+        pick.type = 'button';
+        pick.className = 'sk-link-btn';
+        pick.textContent = d.open;
+        pick.addEventListener('click', () => {
+          id = fid;
+          fillForm();
+          form.scrollIntoView({ block: 'start' });
+        });
+        const link = document.createElement('a');
+        link.className = 'sk-link';
+        link.href = `#/property?id=${fid}`;
+        link.textContent = d.home;
+        li.append(title, meta, pick, document.createTextNode(' '), link);
+        list.append(li);
+      }
+    };
+
+    const save = (patch: Partial<Check>) => {
+      all = updateCheck(all, id, patch, localToday());
+      saveKey(d.storeKey, all);
+      const c = all[id];
+      saved.textContent = c ? d.saved.replace('{d}', c.updated) : d.unsaved;
+      renderList();
+    };
+
+    form.addEventListener('change', (e) => {
+      const target = e.target as HTMLElement;
+      if (target === flat) {
+        id = flat.value;
+        fillForm();
+        return;
+      }
+      const fd = new FormData(form);
+      save({
+        water: cleanRating(fd.get('water')),
+        sun: cleanRating(fd.get('sun')),
+        noise: cleanRating(fd.get('noise')),
+        score: cleanRating(fd.get('score')),
+        notes: cleanNotes(fd.get('notes')),
+      });
+    });
+    form.addEventListener('submit', (e) => e.preventDefault());
+
+    window.addEventListener('hashchange', () => {
+      const want = idFromHash();
+      if (want && window.location.hash.startsWith('#/checklist')) {
+        id = want;
+        fillForm();
+      }
+    });
+
+    id = idFromHash() ?? id;
+    fillForm();
+    renderList();
+  }
+</script>
+
+<style is:global>
+  .cl-page { display: grid; gap: 24px; padding-block: 8px 72px; }
+  .cl-form { gap: 18px; margin: 0; align-content: start; }
+  .cl-q { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .cl-form textarea { width: 100%; min-height: 120px; padding: 10px 12px; font: inherit; color: var(--sk-ink); background: var(--sk-white); border: 1px solid var(--sk-border); border-radius: 4px; resize: vertical; }
+  .cl-form textarea:focus-visible { outline: 3px solid var(--sk-brass); outline-offset: 2px; }
+  .cl-mine { gap: 16px; align-content: start; }
+  .cl-mine [hidden] { display: none; }
+  .cl-list { list-style: none; margin: 0; padding: 0; display: grid; border-top: 2px solid var(--sk-ink); }
+  .cl-list__item { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--sk-line); }
+  .cl-list__item p { margin: 0; }
+  .cl-list__item .sk-link, .cl-list__item .sk-link-btn { min-height: 44px; display: inline-flex; align-items: center; }
+  @media (min-width: 900px) {
+    .cl-page { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: start; }
+  }
+</style>
