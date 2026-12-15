@@ -15,6 +15,7 @@ import { strings as trueCost } from '../features/true-cost/strings';
 import RentVsBuy from '../features/rent-vs-buy/RentVsBuy.astro';
 import ThemeToggle from '../features/evening-theme/ThemeToggle.astro';
 import ViewingChecklist from '../features/viewing-checklist/ViewingChecklist.astro';
+import LeaseExplainer from '../features/lease-explainer/LeaseExplainer.astro';
 import { strings as checklist } from '../features/viewing-checklist/strings';
 import SunExposure from '../features/sun-exposure/SunExposure.astro';
 import { strings as sunTool } from '../features/sun-exposure/strings';
@@ -306,6 +307,7 @@ const roomPhotos = Object.fromEntries(
 
     <!-- ================= VIEWING CHECKLIST ================= -->
     <ViewingChecklist lang={lang} />
+    <LeaseExplainer lang={lang} />
 
     <!-- ================= SUN EXPOSURE ================= -->
     <SunExposure lang={lang} />
