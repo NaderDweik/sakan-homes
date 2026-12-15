@@ -30,6 +30,7 @@ export const meta: DemoMeta = {
       'Viewing checklist rates water, sun and noise for each flat',
       'Sun tool shows which rooms get direct light by direction and season',
       'Will it fit? drag furniture on each room plan, drawn to scale',
+      'Moving planner counts every task back from moving day and saves your ticks',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -43,12 +44,13 @@ export const meta: DemoMeta = {
       'قائمة فحص المعاينة تقيّم ضغط المياه والضوء والضجيج لكل شقة',
       'أداة الشمس تبين أي الغرف تصلها أشعة الشمس حسب الجهة والفصل',
       'هل تتسع؟ اسحب الأثاث على مخطط كل غرفة بالمقياس',
+      'مخطط الانتقال يحسب كل مهمة من يوم الانتقال ويحفظ علامات الإنجاز',
     ],
   },
-  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit'],
+  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit', 'moving'],
   pages: {
-    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure', 'Will it fit'],
-    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة', 'هل تتسع'],
+    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure', 'Will it fit', 'Moving planner'],
+    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة', 'هل تتسع', 'مخطط الانتقال'],
   },
   palette: [
     { name: { en: 'Green-black', ar: 'أخضر أسود' }, hex: '#0f1d19' },
