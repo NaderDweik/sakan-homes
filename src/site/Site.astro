@@ -18,6 +18,9 @@ import FurnitureFit from '../features/furniture-fit/FurnitureFit.astro';
 import { strings as fitTool } from '../features/furniture-fit/strings';
 import MovingPlanner from '../features/moving-planner/MovingPlanner.astro';
 import { strings as movingTool } from '../features/moving-planner/strings';
+import SavedSearches from '../features/saved-searches/SavedSearches.astro';
+import { strings as searchTool } from '../features/saved-searches/strings';
+import { MAX_SEARCHES } from '../features/saved-searches/logic';
 import { strings as rentBuy } from '../features/rent-vs-buy/strings';
 
 interface Props { lang: 'en' | 'ar'; }
@@ -190,6 +193,7 @@ const roomPhotos = Object.fromEntries(
           </div>
 
           <button class="sk-btn sk-btn--ghost sk-btn--block" type="button" data-sk-reset>{t.listings.filters.reset}</button>
+          <button class="sk-btn sk-btn--ghost sk-btn--block" type="button" data-sk-save-search data-saved-msg={searchTool[lang].toastSaved} data-limit-msg={searchTool[lang].toastLimit} data-max={MAX_SEARCHES}>{searchTool[lang].saveFromListings}</button>
         </form>
 
         <div class="sk-results">
@@ -304,6 +308,9 @@ const roomPhotos = Object.fromEntries(
     <!-- ================= MOVING PLANNER ================= -->
     <MovingPlanner lang={lang} />
 
+    <!-- ================= SAVED SEARCHES ================= -->
+    <SavedSearches lang={lang} />
+
     <!-- ================= VISITS ================= -->
     <section class="sk-view" data-view="visit" aria-labelledby="sk-h-visit" hidden>
       <div class="sk-wrap sk-page-head">
@@ -405,6 +412,7 @@ const roomPhotos = Object.fromEntries(
           <li><a href="#/sun">{sunTool[lang].footLink}</a></li>
           <li><a href="#/fit">{fitTool[lang].footLink}</a></li>
           <li><a href="#/moving">{movingTool[lang].footLink}</a></li>
+          <li><a href="#/searches">{searchTool[lang].footLink}</a></li>
         </ul>
       </div>
     </div>
@@ -469,6 +477,7 @@ const roomPhotos = Object.fromEntries(
     type SortKey,
     type Viewing,
   } from './logic';
+  import { addSearch, cleanSearches } from '../features/saved-searches/logic';
   import { emptyArt, planSvg, roomArt } from './art';
   import { rawUrl } from '../photo-url';
 
@@ -659,6 +668,15 @@ const roomPhotos = Object.fromEntries(
       if (empty) empty.hidden = list.length > 0;
       const grid = $<HTMLElement>('[data-sk-list]');
       if (grid) grid.hidden = list.length === 0;
+    }
+
+    /** Saves the filters on this page as a saved search, then says so. Messages come from the button's data. */
+    function saveCurrentSearch(btn: HTMLElement) {
+      const f = readFilters();
+      const res = addSearch(cleanSearches(loadKey<unknown>('searches', [])), { name: '', kind: f.kind, area: f.area, beds: f.beds, maxPrice: f.maxPrice }, newId());
+      if (!res.ok) return toast((btn.dataset.limitMsg ?? '').replace('{n}', btn.dataset.max ?? ''));
+      saveKey('searches', res.list);
+      toast(btn.dataset.savedMsg ?? '');
     }
 
     function resetFilters() {
@@ -1230,6 +1248,8 @@ const roomPhotos = Object.fromEntries(
       const cancel = target.closest<HTMLElement>('[data-sk-cancel]');
       if (cancel) return cancelViewing(cancel.dataset.skCancel ?? '');
       if (target.closest('[data-sk-reset]')) return resetFilters();
+      const saveSearch = target.closest<HTMLElement>('[data-sk-save-search]');
+      if (saveSearch) return saveCurrentSearch(saveSearch);
       const dayBtn = target.closest<HTMLElement>('[data-sk-day]');
       if (dayBtn) {
         visitDay = dayBtn.dataset.skDay ?? null;
