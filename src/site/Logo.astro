@@ -1,0 +1,73 @@
+---
+import { mark } from './mark';
+
+interface Props {
+  lang: 'en' | 'ar';
+  tone?: 'default' | 'light';
+  size?: number;
+}
+
+const { lang, tone = 'default', size = 40 } = Astro.props;
+const isAr = lang === 'ar';
+const name = isAr ? 'سكن' : 'Sakan';
+const sub = isAr ? 'هومز · عمّان' : 'Homes · Amman';
+---
+
+<span class:list={['sk-brandlogo', tone === 'light' && 'is-light', isAr && 'is-ar']} style={`--bl-size:${size}px`}>
+  <span class="sk-brandlogo__mark" aria-hidden="true" set:html={mark} />
+  <span class="sk-brandlogo__type">
+    <span class="sk-brandlogo__name">{name}</span>
+    <span class="sk-brandlogo__sub">{sub}</span>
+  </span>
+</span>
+
+<style>
+  .sk-brandlogo {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--bl-size) * 0.3);
+    line-height: 1;
+    color: #0f1d19;
+  }
+  .sk-brandlogo__mark {
+    display: block;
+    flex: none;
+    width: var(--bl-size);
+    height: var(--bl-size);
+  }
+  .sk-brandlogo__mark :global(svg) { display: block; width: 100%; height: 100%; }
+  .sk-brandlogo__type { display: grid; row-gap: calc(var(--bl-size) * 0.1); }
+  .sk-brandlogo__name {
+    font-family: 'Gilda Display', Georgia, serif;
+    font-size: calc(var(--bl-size) * 0.5);
+    letter-spacing: 0.2em;
+    margin-inline-end: -0.2em;
+    text-transform: uppercase;
+  }
+  .sk-brandlogo__sub {
+    font-family: 'Karla', 'Helvetica Neue', sans-serif;
+    font-weight: 600;
+    font-size: calc(var(--bl-size) * 0.17);
+    letter-spacing: 0.34em;
+    text-transform: uppercase;
+    color: #79592a;
+    white-space: nowrap;
+  }
+  .sk-brandlogo.is-light { color: #f3efe6; }
+  .sk-brandlogo.is-light .sk-brandlogo__sub { color: #d6b77f; }
+  .sk-brandlogo.is-ar .sk-brandlogo__name {
+    font-family: 'Amiri', Georgia, serif;
+    font-weight: 700;
+    font-size: calc(var(--bl-size) * 0.7);
+    letter-spacing: 0;
+    margin-inline-end: 0;
+    text-transform: none;
+  }
+  .sk-brandlogo.is-ar .sk-brandlogo__sub {
+    font-family: 'Mada', 'Karla', sans-serif;
+    font-weight: 600;
+    font-size: calc(var(--bl-size) * 0.26);
+    letter-spacing: 0;
+    text-transform: none;
+  }
+</style>

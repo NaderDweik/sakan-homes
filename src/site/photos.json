@@ -1,0 +1,377 @@
+{
+  "hero": {
+    "id": "i_2xZUbmyNM",
+    "raw": "https://images.unsplash.com/photo-1768451673681-7e793a7f4900",
+    "w": 5764,
+    "h": 3242,
+    "color": "#d9c0c0",
+    "blur": "LuK0~YI;oJa#_4xZWVoLOZs.oLaz",
+    "alt": {
+      "en": "Amman hillside of limestone buildings glowing at golden hour",
+      "ar": "تلال عمّان ومبانيها الحجرية في ضوء الغروب الذهبي"
+    },
+    "author": "ERIC MIYAGI",
+    "authorUrl": "https://unsplash.com/@miyagi123",
+    "link": "https://unsplash.com/photos/amman-cityscape-with-jordanian-flag-flying-high-i_2xZUbmyNM"
+  },
+  "sh-2-living": {
+    "id": "g_5UyVBIX_k",
+    "raw": "https://images.unsplash.com/photo-1705321963943-de94bb3f0dd3",
+    "w": 6616,
+    "h": 3676,
+    "color": "#a68c8c",
+    "blur": "LEKA+wE3iu9a_N%1I;MxI9bcayWB",
+    "alt": {
+      "en": "Bright, elegantly furnished living room with natural light",
+      "ar": "غرفة معيشة أنيقة ومضاءة بنور الشمس الطبيعي"
+    },
+    "author": "Pipcke",
+    "authorUrl": "https://unsplash.com/@pipcke",
+    "link": "https://unsplash.com/photos/a-living-room-with-a-couch-and-a-table-g_5UyVBIX_k"
+  },
+  "sh-2-bedroom": {
+    "id": "xON7AlJZemw",
+    "raw": "https://images.unsplash.com/photo-1625334782252-da92af3ad887",
+    "w": 3000,
+    "h": 2000,
+    "color": "#c0c0c0",
+    "blur": "LKLqU+DND%%N_4-;M|Rki_4:oMWT",
+    "alt": {
+      "en": "Calm, tastefully styled master bedroom",
+      "ar": "غرفة نوم رئيسية هادئة بتصميم أنيق"
+    },
+    "author": "Point3D Commercial Imaging Ltd.",
+    "authorUrl": "https://unsplash.com/@3dottawa",
+    "link": "https://unsplash.com/photos/white-bed-linen-with-2-white-pillows-xON7AlJZemw"
+  },
+  "sh-2-kitchen": {
+    "id": "I58Xjx0zzBQ",
+    "raw": "https://images.unsplash.com/photo-1592506119503-c0b18879bd5a",
+    "w": 6000,
+    "h": 4000,
+    "color": "#c0c0c0",
+    "blur": "LPL;jZtSx]tR?^RjjYj@Mdj?a#j@",
+    "alt": {
+      "en": "Modern fitted kitchen with a spacious island",
+      "ar": "مطبخ حديث مجهز بجزيرة واسعة"
+    },
+    "author": "Lotus Design N Print",
+    "authorUrl": "https://unsplash.com/@lotusdnp",
+    "link": "https://unsplash.com/photos/white-and-brown-wooden-kitchen-cabinet-I58Xjx0zzBQ"
+  },
+  "sh-3-living": {
+    "id": "bYqaOabPmTk",
+    "raw": "https://images.unsplash.com/photo-1688646953306-5ec93eab8c06",
+    "w": 3689,
+    "h": 2760,
+    "color": "#8c8c8c",
+    "blur": "L9E.@P4mSiDi~UD$NHD$4:_4j]-;",
+    "alt": {
+      "en": "Bright, elegantly furnished living room with natural light",
+      "ar": "غرفة معيشة أنيقة ومضاءة بنور الشمس الطبيعي"
+    },
+    "author": "amir hossein",
+    "authorUrl": "https://unsplash.com/@amirhosseingh",
+    "link": "https://unsplash.com/photos/a-living-room-filled-with-furniture-and-a-large-window-bYqaOabPmTk"
+  },
+  "sh-3-bedroom": {
+    "id": "EoTUCbv9Jrs",
+    "raw": "https://images.unsplash.com/photo-1598928636135-d146006ff4be",
+    "w": 6000,
+    "h": 4000,
+    "color": "#c0a6a6",
+    "blur": "LBK-OVqsIAW=${yETKXSxaIVsljH",
+    "alt": {
+      "en": "Calm, tastefully styled master bedroom",
+      "ar": "غرفة نوم رئيسية هادئة بتصميم أنيق"
+    },
+    "author": "Lotus Design N Print",
+    "authorUrl": "https://unsplash.com/@lotusdnp",
+    "link": "https://unsplash.com/photos/white-bed-pillow-on-bed-EoTUCbv9Jrs"
+  },
+  "sh-3-kitchen": {
+    "id": "cmuuvD2osWs",
+    "raw": "https://images.unsplash.com/photo-1764080582659-652c0000ff1d",
+    "w": 3840,
+    "h": 2557,
+    "color": "#735940",
+    "blur": "LRE.kQ00tmIU?aM{oMj?Rks:oeoL",
+    "alt": {
+      "en": "Modern fitted kitchen with a spacious island",
+      "ar": "مطبخ حديث مجهز بجزيرة واسعة"
+    },
+    "author": "POOJAN THANEKAR",
+    "authorUrl": "https://unsplash.com/@poojanclicks",
+    "link": "https://unsplash.com/photos/modern-kitchen-with-dining-table-and-chairs-cmuuvD2osWs"
+  },
+  "sh-4-living": {
+    "id": "gBqNmxSxnAM",
+    "raw": "https://images.unsplash.com/photo-1704040686413-2c607dbd2f06",
+    "w": 6000,
+    "h": 4000,
+    "color": "#c0a68c",
+    "blur": "LFKA=;wG_N?wpIE1t7%M^i-P9GD$",
+    "alt": {
+      "en": "Bright, elegantly furnished living room with natural light",
+      "ar": "غرفة معيشة أنيقة ومضاءة بنور الشمس الطبيعي"
+    },
+    "author": "Ariel Domenden",
+    "authorUrl": "https://unsplash.com/@hypvisual",
+    "link": "https://unsplash.com/photos/a-living-room-with-a-couch-coffee-table-and-television-gBqNmxSxnAM"
+  },
+  "sh-4-bedroom": {
+    "id": "vz9IbCAXHKQ",
+    "raw": "https://images.unsplash.com/photo-1644057501622-dfa7dd26dbfb",
+    "w": 3500,
+    "h": 2600,
+    "color": "#262626",
+    "blur": "LAAAXR4n%MIU~qRjWVj[?bt7M_%M",
+    "alt": {
+      "en": "Calm, tastefully styled master bedroom",
+      "ar": "غرفة نوم رئيسية هادئة بتصميم أنيق"
+    },
+    "author": "Ali Moradi",
+    "authorUrl": "https://unsplash.com/@3dartistmoradi",
+    "link": "https://unsplash.com/photos/a-bedroom-with-a-large-bed-and-a-chair-vz9IbCAXHKQ"
+  },
+  "sh-4-kitchen": {
+    "id": "uuUsKv18xgM",
+    "raw": "https://images.unsplash.com/photo-1760072513457-651955c7074d",
+    "w": 4000,
+    "h": 2670,
+    "color": "#8c8c8c",
+    "blur": "LOH_#:nhM{XT.8kXV@em~q-pM{WX",
+    "alt": {
+      "en": "Modern fitted kitchen with a spacious island",
+      "ar": "مطبخ حديث مجهز بجزيرة واسعة"
+    },
+    "author": "Obegi Home",
+    "authorUrl": "https://unsplash.com/@obegihome",
+    "link": "https://unsplash.com/photos/modern-kitchen-with-island-and-dining-area-uuUsKv18xgM"
+  },
+  "sh-5-living": {
+    "id": "1vMz2_MclrM",
+    "raw": "https://images.unsplash.com/photo-1567767292278-a4f21aa2d36e",
+    "w": 6000,
+    "h": 4000,
+    "color": "#d9d9d9",
+    "blur": "LMMQ-PicV=?b~qxtt7fk$+NEV[M{",
+    "alt": {
+      "en": "Bright, elegantly furnished living room with natural light",
+      "ar": "غرفة معيشة أنيقة ومضاءة بنور الشمس الطبيعي"
+    },
+    "author": "Lotus Design N Print",
+    "authorUrl": "https://unsplash.com/@lotusdnp",
+    "link": "https://unsplash.com/photos/brown-fabric-sofa-set-1vMz2_MclrM"
+  },
+  "sh-5-bedroom": {
+    "id": "7jlVQPX8PLE",
+    "raw": "https://images.unsplash.com/photo-1595526051245-4506e0005bd0",
+    "w": 6000,
+    "h": 4000,
+    "color": "#c0c0c0",
+    "blur": "LCJ*r5nP-nIA~qWUXTtS.8%gROM{",
+    "alt": {
+      "en": "Calm, tastefully styled master bedroom",
+      "ar": "غرفة نوم رئيسية هادئة بتصميم أنيق"
+    },
+    "author": "Lotus Design N Print",
+    "authorUrl": "https://unsplash.com/@lotusdnp",
+    "link": "https://unsplash.com/photos/white-bed-linen-on-bed-7jlVQPX8PLE"
+  },
+  "sh-5-kitchen": {
+    "id": "3JdubjN5xTI",
+    "raw": "https://images.unsplash.com/photo-1643034738686-d69e7bc047e1",
+    "w": 6960,
+    "h": 4640,
+    "color": "#a6a6a6",
+    "blur": "LGJRmvxu?wog_3bJM{%MWGWAxtIU",
+    "alt": {
+      "en": "Modern fitted kitchen with a spacious island",
+      "ar": "مطبخ حديث مجهز بجزيرة واسعة"
+    },
+    "author": "Lotus Design N Print",
+    "authorUrl": "https://unsplash.com/@lotusdnp",
+    "link": "https://unsplash.com/photos/a-kitchen-with-a-sink-and-a-window-3JdubjN5xTI"
+  },
+  "sh-6-living": {
+    "id": "HmHArS-HvNw",
+    "raw": "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0",
+    "w": 4000,
+    "h": 3000,
+    "color": "#f3f3f3",
+    "blur": "LGJ@,o00b19F?v8_~qxt^*t6D$kD",
+    "alt": {
+      "en": "Bright, elegantly furnished living room with natural light",
+      "ar": "غرفة معيشة أنيقة ومضاءة بنور الشمس الطبيعي"
+    },
+    "author": "Collov Home Design",
+    "authorUrl": "https://unsplash.com/@collovhome",
+    "link": "https://unsplash.com/photos/green-potted-plant-on-table-HmHArS-HvNw"
+  },
+  "sh-6-bedroom": {
+    "id": "JHidVK7VclY",
+    "raw": "https://images.unsplash.com/photo-1631048501851-4aa85ffc3be8",
+    "w": 6720,
+    "h": 4480,
+    "color": "#c0c0c0",
+    "blur": "LLK-RYx]ofIU~qxuo~ozM|ofV?t7",
+    "alt": {
+      "en": "Calm, tastefully styled master bedroom",
+      "ar": "غرفة نوم رئيسية هادئة بتصميم أنيق"
+    },
+    "author": "Point3D Commercial Imaging Ltd.",
+    "authorUrl": "https://unsplash.com/@3dottawa",
+    "link": "https://unsplash.com/photos/white-and-gray-bed-linen-JHidVK7VclY"
+  },
+  "sh-6-kitchen": {
+    "id": "Uw4Z5jU_G-E",
+    "raw": "https://images.unsplash.com/photo-1732044790214-2930623d3edc",
+    "w": 6400,
+    "h": 4512,
+    "color": "#d9d9d9",
+    "blur": "LUMQ#9%Mt8M{~qIpozt7DiofV@Rj",
+    "alt": {
+      "en": "Modern fitted kitchen with a spacious island",
+      "ar": "مطبخ حديث مجهز بجزيرة واسعة"
+    },
+    "author": "Brian Zajac",
+    "authorUrl": "https://unsplash.com/@brianzajac",
+    "link": "https://unsplash.com/photos/a-kitchen-with-a-center-island-and-a-refrigerator-Uw4Z5jU_G-E"
+  },
+  "sh-7-living": {
+    "id": "EVjqpcn79AM",
+    "raw": "https://images.unsplash.com/photo-1632829882891-5047ccc421bc",
+    "w": 8533,
+    "h": 4800,
+    "color": "#d9d9d9",
+    "blur": "LGN,;:8_4.%M~p-:xut8aLIoWXM{",
+    "alt": {
+      "en": "Bright, elegantly furnished living room with natural light",
+      "ar": "غرفة معيشة أنيقة ومضاءة بنور الشمس الطبيعي"
+    },
+    "author": "Spacejoy",
+    "authorUrl": "https://unsplash.com/@spacejoy",
+    "link": "https://unsplash.com/photos/a-living-room-filled-with-furniture-and-a-fire-place-EVjqpcn79AM"
+  },
+  "sh-7-bedroom": {
+    "id": "gVKmonDbotU",
+    "raw": "https://images.unsplash.com/photo-1617325247661-675ab4b64ae2",
+    "w": 4937,
+    "h": 3291,
+    "color": "#d9d9c0",
+    "blur": "LNLNrY00M{M|_NR*MxaxD$s:tRax",
+    "alt": {
+      "en": "Calm, tastefully styled master bedroom",
+      "ar": "غرفة نوم رئيسية هادئة بتصميم أنيق"
+    },
+    "author": "Deconovo",
+    "authorUrl": "https://unsplash.com/@deconovo",
+    "link": "https://unsplash.com/photos/white-bed-pillow-on-brown-wooden-bed-frame-gVKmonDbotU"
+  },
+  "sh-7-kitchen": {
+    "id": "E7yGIdzNE3k",
+    "raw": "https://images.unsplash.com/photo-1689043528099-2ba014dd7c64",
+    "w": 3600,
+    "h": 2880,
+    "color": "#595959",
+    "blur": "LLE2|K_3_3-;~q.8-;%MIUkCayof",
+    "alt": {
+      "en": "Modern fitted kitchen with a spacious island",
+      "ar": "مطبخ حديث مجهز بجزيرة واسعة"
+    },
+    "author": "taufiq triadi",
+    "authorUrl": "https://unsplash.com/@mochamadtaufiq23",
+    "link": "https://unsplash.com/photos/a-kitchen-with-a-table-and-chairs-next-to-a-window-E7yGIdzNE3k"
+  },
+  "sh-8-living": {
+    "id": "WgkA3CSFrjc",
+    "raw": "https://images.unsplash.com/photo-1598928506311-c55ded91a20c",
+    "w": 6000,
+    "h": 4000,
+    "color": "#a6a6a6",
+    "blur": "LDHxsbI9x[WB_Nt8t6t7aeRjRjWB",
+    "alt": {
+      "en": "Bright, elegantly furnished living room with natural light",
+      "ar": "غرفة معيشة أنيقة ومضاءة بنور الشمس الطبيعي"
+    },
+    "author": "Lotus Design N Print",
+    "authorUrl": "https://unsplash.com/@lotusdnp",
+    "link": "https://unsplash.com/photos/living-room-with-marble-fireplace-WgkA3CSFrjc"
+  },
+  "sh-8-bedroom": {
+    "id": "w94bzo75fBE",
+    "raw": "https://images.unsplash.com/photo-1618222499121-d6528f6d9d77",
+    "w": 8000,
+    "h": 4500,
+    "color": "#8c8c73",
+    "blur": "LPIXv#?vxuRP~pxuIURjkDoMt7t7",
+    "alt": {
+      "en": "Calm, tastefully styled master bedroom",
+      "ar": "غرفة نوم رئيسية هادئة بتصميم أنيق"
+    },
+    "author": "Spacejoy",
+    "authorUrl": "https://unsplash.com/@spacejoy",
+    "link": "https://unsplash.com/photos/white-bed-linen-on-bed-w94bzo75fBE"
+  },
+  "sh-8-kitchen": {
+    "id": "kAa2xEs_jZo",
+    "raw": "https://images.unsplash.com/photo-1759147960461-b74a7e9a75d4",
+    "w": 3508,
+    "h": 2119,
+    "color": "#262626",
+    "blur": "LIC$v4E1x]IUxFIpWBWA~Woft7s:",
+    "alt": {
+      "en": "Modern fitted kitchen with a spacious island",
+      "ar": "مطبخ حديث مجهز بجزيرة واسعة"
+    },
+    "author": "Alina Tramontana",
+    "authorUrl": "https://unsplash.com/@render_innovate3d",
+    "link": "https://unsplash.com/photos/modern-kitchen-with-island-and-bar-stools-kAa2xEs_jZo"
+  },
+  "sh-1-living": {
+    "id": "U39FPHKfDu0",
+    "raw": "https://images.unsplash.com/photo-1664711942326-2c3351e215e6",
+    "w": 3458,
+    "h": 2456,
+    "color": "#c0c0c0",
+    "blur": "LLKnMH4n4nVs~qWBIUt7X9D$-;R*",
+    "alt": {
+      "en": "Bright, elegantly furnished living room with natural light",
+      "ar": "غرفة معيشة أنيقة ومضاءة بنور الشمس الطبيعي"
+    },
+    "author": "Kam Idris",
+    "authorUrl": "https://unsplash.com/@ka_idris",
+    "link": "https://unsplash.com/photos/a-room-with-a-couch-and-a-table-U39FPHKfDu0"
+  },
+  "sh-1-bedroom": {
+    "id": "R5v8Xtc0ecg",
+    "raw": "https://images.unsplash.com/photo-1562438668-bcf0ca6578f0",
+    "w": 5000,
+    "h": 2500,
+    "color": "#595940",
+    "blur": "LNHB;*~qxu-;~pa#D%ayt7oeM{Rj",
+    "alt": {
+      "en": "Calm, tastefully styled master bedroom",
+      "ar": "غرفة نوم رئيسية هادئة بتصميم أنيق"
+    },
+    "author": "刘 强",
+    "authorUrl": "https://unsplash.com/@iwood",
+    "link": "https://unsplash.com/photos/gray-bed-in-bedroom-R5v8Xtc0ecg"
+  },
+  "sh-1-kitchen": {
+    "id": "1jy1WNfqHos",
+    "raw": "https://images.unsplash.com/photo-1671197244266-73129c97c096",
+    "w": 3000,
+    "h": 1687,
+    "color": "#a6a6a6",
+    "blur": "LKI=Ga9F?w%h$dxuM{RixvadoeWA",
+    "alt": {
+      "en": "Modern fitted kitchen with a spacious island",
+      "ar": "مطبخ حديث مجهز بجزيرة واسعة"
+    },
+    "author": "Medea Dzagnidze",
+    "authorUrl": "https://unsplash.com/@medeadza",
+    "link": "https://unsplash.com/photos/a-modern-kitchen-with-marble-counter-tops-and-stools-1jy1WNfqHos"
+  }
+}

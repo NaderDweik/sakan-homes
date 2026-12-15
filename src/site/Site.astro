@@ -1,0 +1,1549 @@
+---
+import { content, areas, listings, amenityNames } from './content';
+import Logo from './Logo.astro';
+import { heroArt, emptyArt } from './art';
+import Photo from '../Photo.astro';
+import { photosFor } from '../photo';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const t = content[lang];
+const isAr = lang === 'ar';
+const ph = photosFor('sakan-homes');
+// Room photos (cards + gallery) are rendered client-side, so their raw URLs/alt/colour go out as JSON.
+const roomPhotos = Object.fromEntries(
+  Object.entries(ph).filter(([k]) => k !== 'hero').map(([k, p]) => [k, { raw: p.raw, color: p.color, alt: p.alt[lang] }]),
+);
+---
+
+<div class="sk" data-sk data-lang={lang} lang={lang} dir={isAr ? 'rtl' : 'ltr'}>
+  <script id="sk-photos" type="application/json" is:inline set:html={JSON.stringify(roomPhotos).split('<').join('\\u003c')}></script>
+  <a class="sk-skip" href="#sk-main">{t.nav.skip}</a>
+
+  <!-- ================= HEADER ================= -->
+  <header class="sk-head">
+    <div class="sk-head__in sk-wrap">
+      <a class="sk-logo" href="#/">
+        <Logo lang={lang} size={42} />
+      </a>
+      <nav class="sk-nav" aria-label={t.nav.primary}>
+        <ul>
+          {t.nav.items.map((i) => (
+            <li><a href={i.href} data-sk-nav={i.id}>{i.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <div class="sk-head__act">
+        <a class="sk-btn sk-btn--brass sk-head__cta" href="#/visit">{t.nav.cta}</a>
+        <button class="sk-burger" type="button" aria-expanded="false" aria-controls="sk-menu" data-sk-burger>
+          <span class="sk-burger__lines" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span class="sk-sr">{t.nav.menu}</span>
+        </button>
+      </div>
+    </div>
+    <div class="sk-menu" id="sk-menu" data-sk-menu hidden>
+      <nav aria-label={t.nav.primary}>
+        <ul>
+          {t.nav.items.map((i) => (
+            <li><a href={i.href} data-sk-nav={i.id}>{i.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <a class="sk-btn sk-btn--brass sk-btn--block" href="#/visit">{t.nav.cta}</a>
+    </div>
+  </header>
+
+  <main id="sk-main" class="sk-main" tabindex="-1">
+    <!-- ================= HOME ================= -->
+    <section class="sk-view" data-view="home" aria-labelledby="sk-h-home">
+      <div class="sk-hero">
+        <div class="sk-wrap sk-hero__grid">
+          <div class="sk-hero__copy">
+            <p class="sk-kicker">{t.home.kicker}</p>
+            <h1 class="sk-h1" id="sk-h-home" tabindex="-1" data-sk-title>{t.home.title}</h1>
+            <p class="sk-lede">{t.home.lede}</p>
+            <div class="sk-hero__cta">
+              <a class="sk-btn sk-btn--ink" href="#/listings">{t.home.ctaPrimary}</a>
+              <a class="sk-btn sk-btn--ghost" href="#/calc">{t.home.ctaSecondary}</a>
+            </div>
+            <dl class="sk-stats">
+              {t.home.stats.map((s) => (
+                <div><dt>{s.label}</dt><dd>{s.n}</dd></div>
+              ))}
+            </dl>
+          </div>
+          {ph.hero ? (
+            <div class="sk-hero__art">
+              <Photo p={ph.hero} lang={lang} ar={4 / 3.2} width={720} sizes="(min-width: 900px) 45vw, 100vw" priority />
+            </div>
+          ) : (
+            <div class="sk-hero__art" set:html={heroArt()} />
+          )}
+        </div>
+      </div>
+
+      <div class="sk-wrap sk-block">
+        <div class="sk-head-row">
+          <h2 class="sk-h2">{t.home.featuredTitle}</h2>
+          <a class="sk-link" href="#/listings">{t.home.featuredLink}</a>
+        </div>
+        <div class="sk-grid" data-sk-featured></div>
+      </div>
+
+      <div class="sk-wrap sk-block sk-steps-wrap">
+        <h2 class="sk-h2">{t.home.howTitle}</h2>
+        <ol class="sk-steps">
+          {t.home.steps.map((s, i) => (
+            <li>
+              <span class="sk-steps__n" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="sk-h3">{s.title}</h3>
+              <p>{s.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div class="sk-wrap sk-block">
+        <h2 class="sk-h2">{t.home.areasTitle}</h2>
+        <p class="sk-lede sk-lede--sm">{t.home.areasText}</p>
+        <ul class="sk-chips">
+          {areas.map((a) => (
+            <li><a class="sk-chip sk-chip--link" href="#/listings">{a.name[lang]}</a></li>
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================= LISTINGS ================= -->
+    <section class="sk-view" data-view="listings" aria-labelledby="sk-h-listings" hidden>
+      <div class="sk-wrap sk-page-head">
+        <p class="sk-kicker">{t.listings.kicker}</p>
+        <h1 class="sk-h1" id="sk-h-listings" tabindex="-1" data-sk-title>{t.listings.title}</h1>
+        <p class="sk-lede sk-lede--sm">{t.listings.intro}</p>
+      </div>
+
+      <div class="sk-wrap sk-listings">
+        <form class="sk-filters" data-sk-filters role="search" aria-label={t.listings.filters.heading}>
+          <h2 class="sk-h3 sk-filters__title">{t.listings.filters.heading}</h2>
+
+          <fieldset class="sk-seg">
+            <legend>{t.listings.filters.kind}</legend>
+            <label><input type="radio" name="kind" value="rent" checked /><span>{t.listings.filters.kindOpts.rent}</span></label>
+            <label><input type="radio" name="kind" value="buy" /><span>{t.listings.filters.kindOpts.buy}</span></label>
+          </fieldset>
+
+          <div class="sk-field">
+            <label for="sk-area">{t.listings.filters.area}</label>
+            <select id="sk-area" name="area">
+              <option value="all">{t.listings.filters.allAreas}</option>
+              {areas.map((a) => (
+                <option value={a.id}>{a.name[lang]}</option>
+              ))}
+            </select>
+          </div>
+
+          <div class="sk-field">
+            <label for="sk-beds">{t.listings.filters.beds}</label>
+            <select id="sk-beds" name="beds">
+              <option value="0">{t.listings.filters.anyBeds}</option>
+              <option value="1">{t.listings.filters.bedsOpt(1)}</option>
+              <option value="2">{t.listings.filters.bedsOpt(2)}</option>
+              <option value="3">{t.listings.filters.bedsOpt(3)}</option>
+              <option value="4">{t.listings.filters.bedsOpt(4)}</option>
+            </select>
+          </div>
+
+          <div class="sk-field">
+            <label for="sk-price">{t.listings.filters.price}</label>
+            <input id="sk-price" type="range" name="price" min="300" max="2000" step="25" value="2000" aria-describedby="sk-price-out" />
+            <output id="sk-price-out" class="sk-range-out" for="sk-price" data-sk-price-out></output>
+          </div>
+
+          <div class="sk-field sk-field--row">
+            <label class="sk-check"><input id="sk-saved" type="checkbox" name="saved" /><span>{t.listings.filters.savedOnly}</span></label>
+          </div>
+
+          <div class="sk-field">
+            <label for="sk-sort">{t.listings.filters.sort}</label>
+            <select id="sk-sort" name="sort">
+              {Object.entries(t.listings.filters.sortOpts).map(([v, label]) => (
+                <option value={v}>{label}</option>
+              ))}
+            </select>
+          </div>
+
+          <button class="sk-btn sk-btn--ghost sk-btn--block" type="button" data-sk-reset>{t.listings.filters.reset}</button>
+        </form>
+
+        <div class="sk-results">
+          <p class="sk-count" data-sk-count aria-live="polite"></p>
+          <div class="sk-grid sk-grid--list" data-sk-list></div>
+          <div class="sk-empty" data-sk-empty hidden>
+            <div class="sk-empty__art" set:html={emptyArt()} />
+            <h2 class="sk-h3">{t.listings.emptyTitle}</h2>
+            <p>{t.listings.emptyText}</p>
+            <button class="sk-btn sk-btn--ink" type="button" data-sk-reset>{t.listings.emptyReset}</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PROPERTY ================= -->
+    <section class="sk-view" data-view="property" aria-labelledby="sk-h-property" hidden>
+      <div class="sk-wrap sk-detail" data-sk-detail>
+        <h1 class="sk-sr" id="sk-h-property" tabindex="-1" data-sk-title>{t.property.kicker}</h1>
+      </div>
+    </section>
+
+    <!-- ================= COMPARE ================= -->
+    <section class="sk-view" data-view="compare" aria-labelledby="sk-h-compare" hidden>
+      <div class="sk-wrap sk-page-head">
+        <p class="sk-kicker">{t.compare.kicker}</p>
+        <h1 class="sk-h1" id="sk-h-compare" tabindex="-1" data-sk-title>{t.compare.title}</h1>
+        <p class="sk-lede sk-lede--sm">{t.compare.intro}</p>
+      </div>
+      <div class="sk-wrap sk-block sk-block--tight" data-sk-compare></div>
+    </section>
+
+    <!-- ================= CALCULATOR ================= -->
+    <section class="sk-view" data-view="calc" aria-labelledby="sk-h-calc" hidden>
+      <div class="sk-wrap sk-page-head">
+        <p class="sk-kicker">{t.calc.kicker}</p>
+        <h1 class="sk-h1" id="sk-h-calc" tabindex="-1" data-sk-title>{t.calc.title}</h1>
+        <p class="sk-lede sk-lede--sm">{t.calc.intro}</p>
+      </div>
+
+      <div class="sk-wrap sk-calc">
+        <article class="sk-card-panel">
+          <h2 class="sk-h3">{t.calc.buyTitle}</h2>
+          <form data-sk-buy novalidate>
+            <div class="sk-field">
+              <label for="sk-buy-price">{t.calc.price}</label>
+              <input id="sk-buy-price" name="price" type="text" inputmode="numeric" value="120000" aria-describedby="sk-err-buy-price" />
+              <p class="sk-err" id="sk-err-buy-price" data-sk-err="sk-buy-price"></p>
+            </div>
+            <div class="sk-field-grid">
+              <div class="sk-field">
+                <label for="sk-buy-down">{t.calc.down}</label>
+                <input id="sk-buy-down" name="down" type="text" inputmode="decimal" value="20" aria-describedby="sk-err-buy-down" />
+                <p class="sk-err" id="sk-err-buy-down" data-sk-err="sk-buy-down"></p>
+              </div>
+              <div class="sk-field">
+                <label for="sk-buy-years">{t.calc.years}</label>
+                <input id="sk-buy-years" name="years" type="text" inputmode="numeric" value="25" aria-describedby="sk-err-buy-years" />
+                <p class="sk-err" id="sk-err-buy-years" data-sk-err="sk-buy-years"></p>
+              </div>
+            </div>
+            <div class="sk-field">
+              <label for="sk-buy-rate">{t.calc.rate}</label>
+              <input id="sk-buy-rate" name="rate" type="text" inputmode="decimal" value="7.9" aria-describedby="sk-err-buy-rate" />
+              <p class="sk-err" id="sk-err-buy-rate" data-sk-err="sk-buy-rate"></p>
+            </div>
+            <button class="sk-btn sk-btn--ink" type="submit" data-sk-buy-submit>{t.calc.calculate}</button>
+          </form>
+          <div class="sk-out" data-sk-buy-out aria-live="polite"></div>
+        </article>
+
+        <article class="sk-card-panel">
+          <h2 class="sk-h3">{t.calc.rentTitle}</h2>
+          <form data-sk-rent novalidate>
+            <div class="sk-field">
+              <label for="sk-rent-income">{t.calc.income}</label>
+              <input id="sk-rent-income" name="income" type="text" inputmode="numeric" value="1500" aria-describedby="sk-err-rent-income" />
+              <p class="sk-err" id="sk-err-rent-income" data-sk-err="sk-rent-income"></p>
+            </div>
+            <div class="sk-field">
+              <label for="sk-rent-share">{t.calc.share}</label>
+              <input id="sk-rent-share" name="share" type="text" inputmode="decimal" value="30" aria-describedby="sk-err-rent-share" />
+              <p class="sk-err" id="sk-err-rent-share" data-sk-err="sk-rent-share"></p>
+            </div>
+            <button class="sk-btn sk-btn--ink" type="submit" data-sk-rent-submit>{t.calc.calculate}</button>
+          </form>
+          <div class="sk-out" data-sk-rent-out aria-live="polite"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= VISITS ================= -->
+    <section class="sk-view" data-view="visit" aria-labelledby="sk-h-visit" hidden>
+      <div class="sk-wrap sk-page-head">
+        <p class="sk-kicker">{t.visit.kicker}</p>
+        <h1 class="sk-h1" id="sk-h-visit" tabindex="-1" data-sk-title>{t.visit.title}</h1>
+        <p class="sk-lede sk-lede--sm">{t.visit.intro}</p>
+      </div>
+
+      <div class="sk-wrap sk-visit">
+        <form class="sk-card-panel sk-visit__form" data-sk-visit novalidate>
+          <div class="sk-field">
+            <label for="sk-visit-home">{t.visit.home}</label>
+            <select id="sk-visit-home" name="home" data-sk-visit-home></select>
+            <p class="sk-err" data-sk-err="sk-visit-home"></p>
+          </div>
+
+          <fieldset class="sk-fieldset">
+            <legend>{t.visit.day}</legend>
+            <div class="sk-days" data-sk-days></div>
+          </fieldset>
+
+          <fieldset class="sk-fieldset">
+            <legend>{t.visit.time}</legend>
+            <p class="sk-note" data-sk-slot-note></p>
+            <div class="sk-slots" data-sk-slots></div>
+            <p class="sk-err" data-sk-err="sk-visit-slot"></p>
+          </fieldset>
+
+          <div class="sk-field-grid">
+            <div class="sk-field">
+              <label for="sk-visit-name">{t.visit.name}</label>
+              <input id="sk-visit-name" name="name" type="text" autocomplete="name" aria-describedby="sk-err-visit-name" />
+              <p class="sk-err" id="sk-err-visit-name" data-sk-err="sk-visit-name"></p>
+            </div>
+            <div class="sk-field">
+              <label for="sk-visit-phone">{t.visit.phone}</label>
+              <input id="sk-visit-phone" name="phone" type="tel" dir="ltr" autocomplete="tel" inputmode="tel" aria-describedby="sk-hint-visit-phone sk-err-visit-phone" />
+              <p class="sk-hint" id="sk-hint-visit-phone">{t.visit.phoneHint}</p>
+              <p class="sk-err" id="sk-err-visit-phone" data-sk-err="sk-visit-phone"></p>
+            </div>
+          </div>
+
+          <div class="sk-field">
+            <label for="sk-visit-notes">{t.visit.notes}</label>
+            <textarea id="sk-visit-notes" name="notes" rows="3"></textarea>
+          </div>
+
+          <button class="sk-btn sk-btn--ink sk-btn--block" type="submit" data-sk-visit-submit>{t.visit.submit}</button>
+        </form>
+
+        <aside class="sk-card-panel sk-visit__mine" aria-labelledby="sk-h-mine">
+          <h2 class="sk-h3" id="sk-h-mine">{t.visit.myTitle}</h2>
+          <p class="sk-note" data-sk-mine-empty>{t.visit.myEmpty}</p>
+          <ul class="sk-mine" data-sk-mine></ul>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= 404 ================= -->
+    <section class="sk-view sk-missing" data-view="missing" aria-labelledby="sk-h-missing" hidden>
+      <div class="sk-wrap sk-missing__card">
+        <p class="sk-kicker">{t.missing.kicker}</p>
+        <h1 class="sk-h1" id="sk-h-missing" tabindex="-1" data-sk-title>{t.missing.title}</h1>
+        <p class="sk-lede">{t.missing.body}</p>
+        <a class="sk-btn sk-btn--ink" href="#/">{t.missing.cta}</a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FOOTER ================= -->
+  <footer class="sk-foot">
+    <div class="sk-wrap sk-foot__grid">
+      <div>
+        <a class="sk-logo" href="#/">
+          <Logo lang={lang} tone="light" size={42} />
+        </a>
+        <p class="sk-foot__tag">{t.footer.tagline}</p>
+      </div>
+      <div>
+        <h2 class="sk-foot__h">{t.footer.addrTitle}</h2>
+        <address class="sk-foot__addr">
+          {t.footer.address.map((a) => <span>{a}</span>)}
+          <span dir="ltr">{t.footer.phone}</span>
+          <span dir="ltr">{t.footer.wa}</span>
+        </address>
+      </div>
+      <div>
+        <h2 class="sk-foot__h">{t.footer.hoursTitle}</h2>
+        <p class="sk-foot__addr"><span>{t.footer.hours}</span></p>
+      </div>
+      <div>
+        <h2 class="sk-foot__h">{t.footer.navTitle}</h2>
+        <ul class="sk-foot__links">
+          {t.nav.items.map((i) => <li><a href={i.href}>{i.label}</a></li>)}
+        </ul>
+      </div>
+    </div>
+    <div class="sk-wrap sk-foot__bar">
+      <p>{t.footer.rights}</p>
+      <a href="#sk-main">{t.footer.top}</a>
+    </div>
+  </footer>
+
+  <!-- Compare tray: shows while at least one home is selected. -->
+  <div class="sk-tray" data-sk-tray hidden>
+    <p data-sk-tray-count></p>
+    <a class="sk-btn sk-btn--brass" href="#/compare">{t.listings.compareGo}</a>
+  </div>
+
+  <div class="sk-toast" data-sk-toast role="status" hidden></div>
+  <p class="sk-sr" aria-live="polite" data-sk-live></p>
+</div>
+
+<script>
+  import {
+    content,
+    listings,
+    areas,
+    amenityNames,
+    VIEW_TIMES,
+    type AreaId,
+    type Kind,
+    type Listing,
+  } from './content';
+  import {
+    DEFAULT_DOWN,
+    DEFAULT_RATE,
+    DEFAULT_YEARS,
+    bookableDays,
+    budgetVerdict,
+    cleanBudget,
+    cleanIds,
+    cleanViewings,
+    defaultFilters,
+    filterListings,
+    findListing,
+    freeTimes,
+    localToday,
+    loadKey,
+    maxRentFor,
+    mortgage,
+    newId,
+    normalizePhone,
+    parseDay,
+    planRooms,
+    rangeFor,
+    saveKey,
+    slotTaken,
+    validName,
+    validPhone,
+    validateBuy,
+    validateRent,
+    type Budget,
+    type CalcError,
+    type Filters,
+    type SortKey,
+    type Viewing,
+  } from './logic';
+  import { emptyArt, planSvg, roomArt } from './art';
+  import { rawUrl } from '../photo-url';
+
+  type RoomKind = 'living' | 'bedroom' | 'kitchen';
+  interface RoomPhoto { raw: string; color: string; alt: string }
+
+  const root = document.querySelector<HTMLElement>('[data-sk]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const lang: 'en' | 'ar' = root.dataset.lang === 'ar' ? 'ar' : 'en';
+    const t = content[lang];
+    const loc = lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB';
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const photos: Record<string, RoomPhoto> = JSON.parse(document.getElementById('sk-photos')?.textContent || '{}');
+    /** Real room photo (4:3) when picked, otherwise the old illustration. */
+    function roomMedia(l: Listing, kind: RoomKind, k: 0 | 1 | 2, w: number): Element {
+      const p = photos[`${l.id}-${kind}`];
+      if (p) {
+        const img = document.createElement('img');
+        img.className = 'sk-photo';
+        img.src = rawUrl(p.raw, w, 4 / 3);
+        img.width = w;
+        img.height = Math.round(w * 3 / 4);
+        img.alt = p.alt;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.style.backgroundColor = p.color;
+        return img;
+      }
+      const holder = document.createElement('div');
+      holder.innerHTML = roomArt(l.tone, k);
+      return holder.firstElementChild!;
+    }
+    const today = localToday();
+    const days = bookableDays(today, 7);
+
+    const $ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode = root): T | null => scope.querySelector(sel) as T | null;
+    const $$ = <T extends Element = HTMLElement>(sel: string, scope: ParentNode = root): T[] => Array.from(scope.querySelectorAll(sel)) as T[];
+    const el = (tag: string, cls = '', text?: string): HTMLElement => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+    const fmtNum = (n: number) => n.toLocaleString(loc, { maximumFractionDigits: 0 });
+    const areaName = (id: AreaId) => areas.find((a) => a.id === id)?.name[lang] ?? id;
+    const kindName = (k: Kind) => (k === 'rent' ? t.common.rent : t.common.buy);
+    const priceText = (l: Listing) => `${fmtNum(l.price)} ${t.common.currency}${l.kind === 'rent' ? ` ${t.common.perMonth}` : ''}`;
+    const calcMsg = (code: CalcError) => {
+      const map: Record<CalcError, string> = {
+        required: t.calc.errRequired,
+        positive: t.calc.errPositive,
+        down: t.calc.errDown,
+        years: t.calc.errYears,
+        rate: t.calc.errRate,
+        share: t.calc.errShare,
+      };
+      return map[code];
+    };
+    const dayLabel = (day: string) => {
+      const d = new Date(parseDay(day) ?? 0);
+      return `${t.visit.dayNames[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`;
+    };
+
+    /* ---------- state (persisted per device under sakan-homes:<key>) ---------- */
+    let saved: string[] = cleanIds(loadKey('saved', []));
+    let compare: string[] = cleanIds(loadKey('compare', [])).slice(0, 3);
+    let viewings: Viewing[] = cleanViewings(loadKey('viewings', []));
+    let budget: Budget | null = cleanBudget(loadKey('budget', null));
+    const persist = (key: string, value: unknown) => {
+      saveKey(key, value);
+    };
+
+    let current = '';
+    let params = new URLSearchParams();
+    let visitHome = listings[0]?.id ?? '';
+    let visitDay: string | null = null;
+    let visitTime: string | null = null;
+    let toastTimer = 0;
+
+    const live = (msg: string) => {
+      const n = $('[data-sk-live]');
+      if (n) n.textContent = msg;
+    };
+    const toastEl = $<HTMLElement>('[data-sk-toast]');
+    const toast = (msg: string) => {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      window.clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => {
+        toastEl.hidden = true;
+      }, 2800);
+    };
+
+    /* ---------- cards ---------- */
+    function card(l: Listing): HTMLElement {
+      const isSaved = saved.includes(l.id);
+      const inCmp = compare.includes(l.id);
+      const article = el('article', 'sk-card');
+      const media = el('a', 'sk-card__media');
+      media.setAttribute('href', `#/property?id=${l.id}`);
+      media.tabIndex = -1;
+      media.setAttribute('aria-hidden', 'true');
+      media.replaceChildren(roomMedia(l, 'living', 0, 720));
+
+      const body = el('div', 'sk-card__body');
+      body.append(el('p', 'sk-card__meta', `${areaName(l.area)} · ${kindName(l.kind)}`));
+      const h = el('h3', 'sk-card__title');
+      const a = el('a', '', l.title[lang]);
+      a.setAttribute('href', `#/property?id=${l.id}`);
+      h.append(a);
+      body.append(h, el('p', 'sk-card__price', priceText(l)));
+
+      const specs = el('ul', 'sk-card__specs');
+      [t.common.beds(l.beds), t.common.baths(l.baths), t.common.sqm(l.sqm)].forEach((s) => specs.append(el('li', '', s)));
+      body.append(specs);
+
+      const verdict = budgetVerdict(l, budget);
+      if (verdict !== null) body.append(el('p', `sk-badge ${verdict ? 'is-yes' : 'is-no'}`, verdict ? t.common.fits : t.common.notFits));
+
+      const actions = el('div', 'sk-card__actions');
+      const saveBtn = el('button', `sk-chip${isSaved ? ' is-on' : ''}`, isSaved ? t.common.saved : t.common.save);
+      saveBtn.setAttribute('type', 'button');
+      saveBtn.setAttribute('aria-pressed', String(isSaved));
+      saveBtn.setAttribute('aria-label', `${isSaved ? t.common.saved : t.common.save}: ${l.title[lang]}`);
+      saveBtn.dataset.skSave = l.id;
+      const cmpBtn = el('button', `sk-chip${inCmp ? ' is-on' : ''}`, inCmp ? t.common.inCompare : t.common.compare);
+      cmpBtn.setAttribute('type', 'button');
+      cmpBtn.setAttribute('aria-pressed', String(inCmp));
+      cmpBtn.setAttribute('aria-label', `${t.common.compare}: ${l.title[lang]}`);
+      cmpBtn.dataset.skCompare = l.id;
+      const more = el('a', 'sk-card__more', t.common.viewDetails);
+      more.setAttribute('href', `#/property?id=${l.id}`);
+      actions.append(saveBtn, cmpBtn, more);
+      body.append(actions);
+
+      article.append(media, body);
+      return article;
+    }
+
+    function renderFeatured() {
+      $('[data-sk-featured]')?.replaceChildren(...listings.slice(0, 3).map(card));
+    }
+
+    /* ---------- listings + filters ---------- */
+    const filtersForm = $<HTMLFormElement>('[data-sk-filters]');
+    const priceInput = () => $<HTMLInputElement>('#sk-price');
+    const priceOut = () => $<HTMLOutputElement>('#sk-price-out');
+
+    function readKind(): Kind {
+      const checked = filtersForm?.querySelector<HTMLInputElement>('input[name="kind"]:checked');
+      return checked?.value === 'buy' ? 'buy' : 'rent';
+    }
+
+    function syncPriceRange(kind: Kind, reset: boolean) {
+      const input = priceInput();
+      if (!input) return;
+      const r = rangeFor(kind);
+      input.min = String(r.min);
+      input.max = String(r.max);
+      input.step = String(r.step);
+      if (reset) input.value = String(r.max);
+      const out = priceOut();
+      if (out) out.textContent = `≤ ${fmtNum(Number(input.value))} ${t.common.currency}`;
+    }
+
+    function readFilters(): Filters {
+      const area = ($<HTMLSelectElement>('#sk-area')?.value ?? 'all') as AreaId | 'all';
+      const sort = ($<HTMLSelectElement>('#sk-sort')?.value ?? 'price-asc') as SortKey;
+      return {
+        kind: readKind(),
+        area,
+        beds: Number($<HTMLSelectElement>('#sk-beds')?.value ?? 0) || 0,
+        maxPrice: Number(priceInput()?.value ?? rangeFor('rent').max),
+        savedOnly: !!$<HTMLInputElement>('#sk-saved')?.checked,
+        sort,
+      };
+    }
+
+    function renderListings() {
+      const list = filterListings(listings, readFilters(), saved);
+      $('[data-sk-list]')?.replaceChildren(...list.map(card));
+      const count = $('[data-sk-count]');
+      if (count) count.textContent = t.listings.count(list.length);
+      const empty = $<HTMLElement>('[data-sk-empty]');
+      if (empty) empty.hidden = list.length > 0;
+      const grid = $<HTMLElement>('[data-sk-list]');
+      if (grid) grid.hidden = list.length === 0;
+    }
+
+    function resetFilters() {
+      const d = defaultFilters();
+      const rentRadio = filtersForm?.querySelector<HTMLInputElement>('input[name="kind"][value="rent"]');
+      if (rentRadio) rentRadio.checked = true;
+      const area = $<HTMLSelectElement>('#sk-area');
+      if (area) area.value = 'all';
+      const beds = $<HTMLSelectElement>('#sk-beds');
+      if (beds) beds.value = '0';
+      const sort = $<HTMLSelectElement>('#sk-sort');
+      if (sort) sort.value = d.sort;
+      const saveOnly = $<HTMLInputElement>('#sk-saved');
+      if (saveOnly) saveOnly.checked = false;
+      syncPriceRange('rent', true);
+      renderListings();
+      toast(t.live.reset);
+    }
+
+    filtersForm?.addEventListener('input', (e) => {
+      const target = e.target as HTMLInputElement;
+      if (target.name === 'kind') syncPriceRange(readKind(), true);
+      renderListings();
+    });
+    filtersForm?.addEventListener('change', () => renderListings());
+
+    /* ---------- compare + favourites ---------- */
+    function renderTray() {
+      const tray = $<HTMLElement>('[data-sk-tray]');
+      if (!tray) return;
+      tray.hidden = compare.length === 0;
+      const c = $('[data-sk-tray-count]');
+      if (c) c.textContent = t.listings.compareCount(compare.length);
+    }
+
+    function toggleSave(id: string) {
+      if (saved.includes(id)) {
+        saved = saved.filter((x) => x !== id);
+        toast(t.live.unsaved);
+      } else {
+        saved = [...saved, id];
+        toast(t.live.saved);
+      }
+      persist('saved', saved);
+      refresh();
+    }
+
+    function toggleCompare(id: string) {
+      if (compare.includes(id)) {
+        compare = compare.filter((x) => x !== id);
+        toast(t.live.compareRemoved);
+      } else if (compare.length >= 3) {
+        toast(t.listings.compareFull);
+        return;
+      } else {
+        compare = [...compare, id];
+        toast(t.live.compareAdded);
+      }
+      persist('compare', compare);
+      refresh();
+    }
+
+    function renderCompare() {
+      const box = $('[data-sk-compare]');
+      if (!box) return;
+      const items = compare.map((id) => findListing(id)).filter((l): l is Listing => !!l);
+      if (!items.length) {
+        const empty = el('div', 'sk-empty sk-empty--page');
+        empty.innerHTML = emptyArt();
+        const p = el('p', '', t.compare.empty);
+        const link = el('a', 'sk-btn sk-btn--ink', t.compare.emptyCta);
+        link.setAttribute('href', '#/listings');
+        empty.append(p, link);
+        box.replaceChildren(empty);
+        return;
+      }
+      const wrap = el('div', 'sk-table-wrap');
+      const table = el('table', 'sk-table');
+      const cap = el('caption', 'sk-sr', t.compare.title);
+      const thead = el('thead');
+      const headRow = el('tr');
+      headRow.append(el('th', 'sk-sr', ''));
+      items.forEach((l) => {
+        const th = el('th');
+        th.setAttribute('scope', 'col');
+        const link = el('a', '', l.title[lang]);
+        link.setAttribute('href', `#/property?id=${l.id}`);
+        const rm = el('button', 'sk-link-btn', t.compare.remove);
+        rm.setAttribute('type', 'button');
+        rm.dataset.skRemove = l.id;
+        rm.setAttribute('aria-label', `${t.compare.remove}: ${l.title[lang]}`);
+        th.append(link, rm);
+        headRow.append(th);
+      });
+      thead.append(headRow);
+      const tbody = el('tbody');
+      const yn = (v: boolean) => (v ? t.compare.yes : t.compare.no);
+      const rows: [string, (l: Listing) => string][] = [
+        [t.compare.rows.price, (l) => priceText(l)],
+        [t.compare.rows.area, (l) => areaName(l.area)],
+        [t.compare.rows.beds, (l) => t.common.beds(l.beds)],
+        [t.compare.rows.baths, (l) => t.common.baths(l.baths)],
+        [t.compare.rows.sqm, (l) => t.common.sqm(l.sqm)],
+        [t.compare.rows.floor, (l) => l.floor],
+        [t.compare.rows.year, (l) => String(l.year)],
+        [t.compare.rows.parking, (l) => yn(l.amenities.includes('parking'))],
+        [t.compare.rows.generator, (l) => yn(l.amenities.includes('generator'))],
+      ];
+      rows.forEach(([label, fn]) => {
+        const tr = el('tr');
+        const th = el('th', '', label);
+        th.setAttribute('scope', 'row');
+        tr.append(th);
+        items.forEach((l) => tr.append(el('td', '', fn(l))));
+        tbody.append(tr);
+      });
+      table.append(cap, thead, tbody);
+      wrap.append(table);
+      const cta = el('p', 'sk-cta-row');
+      const book = el('a', 'sk-btn sk-btn--ink', t.compare.cta);
+      book.setAttribute('href', '#/visit');
+      cta.append(book);
+      box.replaceChildren(wrap, cta);
+    }
+
+    /* ---------- property detail ---------- */
+    function renderDetail() {
+      const box = $('[data-sk-detail]');
+      if (!box) return;
+      const id = params.get('id');
+      const l = findListing(id);
+
+      if (!l) {
+        const miss = el('div', 'sk-empty sk-empty--page');
+        miss.innerHTML = emptyArt();
+        const h = el('h2', 'sk-h2', t.property.notFoundTitle);
+        h.tabIndex = -1;
+        h.setAttribute('data-sk-title', '');
+        const p = el('p', '', t.property.notFoundText);
+        const link = el('a', 'sk-btn sk-btn--ink', t.common.back);
+        link.setAttribute('href', '#/listings');
+        miss.append(h, p, link);
+        box.replaceChildren(miss);
+        return;
+      }
+
+      const back = el('a', 'sk-back');
+      back.setAttribute('href', '#/listings');
+      back.innerHTML = `<svg class="sk-back__ico" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span>${t.common.back}</span>`;
+
+      const head = el('header', 'sk-detail__head');
+      head.append(el('p', 'sk-kicker', `${areaName(l.area)} · ${kindName(l.kind)}`));
+      const h1 = el('h1', 'sk-h1', l.title[lang]);
+      h1.tabIndex = -1;
+      h1.setAttribute('data-sk-title', '');
+      h1.id = 'sk-h-property';
+      head.append(h1);
+      const priceP = el('p', 'sk-detail__price');
+      priceP.append(el('strong', '', priceText(l)));
+      priceP.append(el('span', 'sk-note', l.kind === 'rent' ? t.property.priceNote.rent : t.property.priceNote.buy));
+      head.append(priceP);
+
+      const verdict = budgetVerdict(l, budget);
+      if (verdict !== null) head.append(el('p', `sk-badge ${verdict ? 'is-yes' : 'is-no'}`, verdict ? t.property.budgetYes : t.property.budgetNo));
+      if (l.kind === 'buy') {
+        const m = mortgage(l.price, DEFAULT_DOWN, DEFAULT_YEARS, DEFAULT_RATE).monthly;
+        head.append(el('p', 'sk-note', t.property.monthly(fmtNum(Math.round(m)))));
+      }
+
+      const actions = el('div', 'sk-detail__actions');
+      const isSaved = saved.includes(l.id);
+      const inCmp = compare.includes(l.id);
+      const saveBtn = el('button', `sk-btn sk-btn--ghost${isSaved ? ' is-on' : ''}`, isSaved ? t.common.saved : t.common.save);
+      saveBtn.setAttribute('type', 'button');
+      saveBtn.setAttribute('aria-pressed', String(isSaved));
+      saveBtn.dataset.skSave = l.id;
+      const cmpBtn = el('button', `sk-btn sk-btn--ghost${inCmp ? ' is-on' : ''}`, inCmp ? t.common.inCompare : t.common.compare);
+      cmpBtn.setAttribute('type', 'button');
+      cmpBtn.setAttribute('aria-pressed', String(inCmp));
+      cmpBtn.dataset.skCompare = l.id;
+      const book = el('a', 'sk-btn sk-btn--brass', t.property.book);
+      book.setAttribute('href', `#/visit?id=${l.id}`);
+      actions.append(saveBtn, cmpBtn, book);
+      head.append(actions);
+
+      const gallery = el('div', 'sk-gallery');
+      t.property.galleryRoomNames.forEach((name, k) => {
+        const fig = el('figure', 'sk-gallery__item');
+        fig.append(roomMedia(l, (['living', 'bedroom', 'kitchen'] as const)[k], k as 0 | 1 | 2, 640));
+        fig.append(el('figcaption', '', name));
+        gallery.append(fig);
+      });
+
+      const specs = el('dl', 'sk-specs');
+      const specRows: [string, string][] = [
+        [t.property.specs.area, areaName(l.area)],
+        [t.property.specs.floor, l.floor],
+        [t.property.specs.built, String(l.year)],
+        [t.property.specs.size, t.common.sqm(l.sqm)],
+        [t.property.specs.beds, t.common.beds(l.beds)],
+        [t.property.specs.baths, t.common.baths(l.baths)],
+      ];
+      specRows.forEach(([k, v]) => {
+        const div = el('div');
+        div.append(el('dt', '', k), el('dd', '', v));
+        specs.append(div);
+      });
+
+      const about = el('div', 'sk-detail__about');
+      about.append(el('h2', 'sk-h2', t.property.about), el('p', 'sk-lede sk-lede--sm', l.blurb[lang]));
+
+      const amen = el('div', 'sk-detail__amen');
+      amen.append(el('h2', 'sk-h3', t.property.amenities));
+      const ul = el('ul', 'sk-amen');
+      l.amenities.forEach((a) => ul.append(el('li', '', amenityNames[a][lang])));
+      amen.append(ul);
+
+      const plan = el('div', 'sk-plan-wrap');
+      plan.append(el('h2', 'sk-h3', t.property.plan));
+      const planBox = el('div', 'sk-plan-box');
+      planBox.innerHTML = planSvg(planRooms(l.beds), {
+        living: t.property.rooms.living,
+        kitchen: t.property.rooms.kitchen,
+        bath: t.property.rooms.bath,
+        bed: t.property.rooms.bed,
+      });
+      plan.append(planBox, el('p', 'sk-note', t.property.planNote));
+
+      const top = el('div', 'sk-detail__top');
+      top.append(head, gallery);
+      box.replaceChildren(back, top, specs, about, amen, plan);
+    }
+
+    /* ---------- calculator ---------- */
+    const buyForm = $<HTMLFormElement>('[data-sk-buy]');
+    const rentForm = $<HTMLFormElement>('[data-sk-rent]');
+
+    function setErr(fieldId: string, msg: string) {
+      const err = $(`[data-sk-err="${fieldId}"]`);
+      if (err) err.textContent = msg;
+      const input = $<HTMLInputElement | HTMLSelectElement>(`#${fieldId}`);
+      if (input) input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    }
+
+    function statRow(label: string, value: string, strong = false) {
+      const div = el('div', strong ? 'sk-out__lead' : '');
+      div.append(el('dt', '', label), el('dd', '', value));
+      return div;
+    }
+
+    function showOut(box: HTMLElement | null, rows: HTMLElement[]) {
+      if (!box) return;
+      const dl = el('dl', 'sk-out__list');
+      dl.append(...rows);
+      box.replaceChildren(dl);
+    }
+
+    buyForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = {
+        price: $<HTMLInputElement>('#sk-buy-price')?.value ?? '',
+        down: $<HTMLInputElement>('#sk-buy-down')?.value ?? '',
+        years: $<HTMLInputElement>('#sk-buy-years')?.value ?? '',
+        rate: $<HTMLInputElement>('#sk-buy-rate')?.value ?? '',
+      };
+      const res = validateBuy(raw);
+      const fields = { price: 'sk-buy-price', down: 'sk-buy-down', years: 'sk-buy-years', rate: 'sk-buy-rate' };
+      let first: HTMLElement | null = null;
+      for (const k of Object.keys(fields) as ('price' | 'down' | 'years' | 'rate')[]) {
+        const code = res.errors[k];
+        setErr(fields[k], code ? calcMsg(code) : '');
+        if (code && !first) first = $<HTMLElement>(`#${fields[k]}`);
+      }
+      if (!res.ok || !res.values) {
+        first?.focus();
+        return;
+      }
+      const v = res.values;
+      const btn = $<HTMLButtonElement>('[data-sk-buy-submit]');
+      if (btn) {
+        btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
+        btn.textContent = t.common.loading;
+      }
+      window.setTimeout(() => {
+        const m = mortgage(v.price, v.down, v.years, v.rate);
+        showOut($('[data-sk-buy-out]'), [
+          statRow(t.calc.monthly, `${fmtNum(Math.round(m.monthly))} ${t.calc.perMonth}`, true),
+          statRow(t.calc.loan, `${fmtNum(Math.round(m.loan))} ${t.common.currency}`),
+          statRow(t.calc.total, `${fmtNum(Math.round(m.total))} ${t.common.currency}`),
+          statRow(t.calc.incomeNeeded, `${fmtNum(Math.round(m.incomeNeeded))} ${t.calc.perMonth}`),
+        ]);
+        if (btn) {
+          btn.disabled = false;
+          btn.removeAttribute('aria-busy');
+          btn.textContent = t.calc.calculate;
+        }
+        live(t.live.calc);
+      }, 350);
+    });
+
+    rentForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = {
+        income: $<HTMLInputElement>('#sk-rent-income')?.value ?? '',
+        share: $<HTMLInputElement>('#sk-rent-share')?.value ?? '',
+      };
+      const res = validateRent(raw);
+      const fields = { income: 'sk-rent-income', share: 'sk-rent-share' };
+      let first: HTMLElement | null = null;
+      for (const k of Object.keys(fields) as ('income' | 'share')[]) {
+        const code = res.errors[k];
+        setErr(fields[k], code ? calcMsg(code) : '');
+        if (code && !first) first = $<HTMLElement>(`#${fields[k]}`);
+      }
+      if (!res.ok || !res.values) {
+        first?.focus();
+        return;
+      }
+      const v = res.values;
+      const btn = $<HTMLButtonElement>('[data-sk-rent-submit]');
+      if (btn) {
+        btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
+        btn.textContent = t.common.loading;
+      }
+      window.setTimeout(() => {
+        budget = { income: v.income, share: v.share };
+        persist('budget', budget);
+        const max = maxRentFor(v.income, v.share);
+        const fits = listings.filter((l) => l.kind === 'rent' && l.price <= max).length;
+        showOut($('[data-sk-rent-out]'), [
+          statRow(t.calc.maxRent, `${fmtNum(Math.round(max))} ${t.calc.perMonth}`, true),
+          statRow('', t.calc.fitsCount(fits)),
+        ]);
+        if (btn) {
+          btn.disabled = false;
+          btn.removeAttribute('aria-busy');
+          btn.textContent = t.calc.calculate;
+        }
+        live(t.live.calc);
+        refresh();
+      }, 350);
+    });
+
+    function prefillBudget() {
+      if (!budget) return;
+      const inc = $<HTMLInputElement>('#sk-rent-income');
+      const sh = $<HTMLInputElement>('#sk-rent-share');
+      if (inc) inc.value = String(budget.income);
+      if (sh) sh.value = String(budget.share);
+      const max = maxRentFor(budget.income, budget.share);
+      const fits = listings.filter((l) => l.kind === 'rent' && l.price <= max).length;
+      showOut($('[data-sk-rent-out]'), [
+        statRow(t.calc.maxRent, `${fmtNum(Math.round(max))} ${t.calc.perMonth}`, true),
+        statRow('', t.calc.fitsCount(fits)),
+      ]);
+    }
+
+    /* ---------- viewings ---------- */
+    const visitForm = $<HTMLFormElement>('[data-sk-visit]');
+    const homeSelect = $<HTMLSelectElement>('[data-sk-visit-home]');
+
+    function renderVisitSelect() {
+      if (!homeSelect) return;
+      homeSelect.replaceChildren(
+        ...listings.map((l) => {
+          const o = el('option', '', `${l.title[lang]} · ${areaName(l.area)} · ${priceText(l)}`);
+          o.setAttribute('value', l.id);
+          return o;
+        }),
+      );
+      homeSelect.value = visitHome;
+    }
+
+    function renderDays() {
+      const box = $('[data-sk-days]');
+      if (!box) return;
+      box.replaceChildren(
+        ...days.map((day) => {
+          const b = el('button', `sk-day${visitDay === day ? ' is-on' : ''}`, dayLabel(day));
+          b.setAttribute('type', 'button');
+          b.setAttribute('aria-pressed', String(visitDay === day));
+          b.dataset.skDay = day;
+          return b;
+        }),
+      );
+    }
+
+    function renderSlots() {
+      const box = $('[data-sk-slots]');
+      const note = $('[data-sk-slot-note]');
+      if (!box || !note) return;
+      box.replaceChildren();
+      if (!visitDay) {
+        note.textContent = t.visit.pickDay;
+        return;
+      }
+      if (!freeTimes(visitHome, visitDay, viewings).length) {
+        note.textContent = t.visit.noSlots;
+        return;
+      }
+      note.textContent = '';
+      VIEW_TIMES.forEach((time) => {
+        const taken = slotTaken(visitHome, visitDay as string, time, viewings);
+        const on = visitTime === time;
+        const b = el('button', `sk-slot${taken ? ' is-taken' : ''}${on ? ' is-on' : ''}`, taken ? `${time} · ${t.visit.taken}` : time);
+        b.setAttribute('type', 'button');
+        b.setAttribute('aria-pressed', String(on));
+        b.dataset.skSlot = time;
+        (b as HTMLButtonElement).disabled = taken;
+        box.append(b);
+      });
+    }
+
+    function renderMine() {
+      const list = $('[data-sk-mine]');
+      const empty = $<HTMLElement>('[data-sk-mine-empty]');
+      if (!list) return;
+      if (empty) empty.hidden = viewings.length > 0;
+      list.replaceChildren(
+        ...viewings.map((v) => {
+          const li = el('li', 'sk-mine__item');
+          const info = el('div');
+          const home = findListing(v.propertyId);
+          info.append(el('strong', '', home ? home.title[lang] : v.propertyId), el('span', 'sk-note', `${dayLabel(v.day)} · ${v.time}`));
+          const cancel = el('button', 'sk-link-btn', t.visit.cancel);
+          cancel.setAttribute('type', 'button');
+          cancel.dataset.skCancel = v.id;
+          li.append(info, cancel);
+          return li;
+        }),
+      );
+    }
+
+    function renderVisit() {
+      renderDays();
+      renderSlots();
+      renderMine();
+    }
+
+    function setVisitErr(fieldId: string, msg: string) {
+      setErr(fieldId, msg);
+    }
+
+    visitForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = $<HTMLInputElement>('#sk-visit-name')?.value ?? '';
+      const phone = $<HTMLInputElement>('#sk-visit-phone')?.value ?? '';
+      const notes = $<HTMLTextAreaElement>('#sk-visit-notes')?.value ?? '';
+      const home = homeSelect?.value ?? '';
+      const slotOk = !!visitDay && !!visitTime && !slotTaken(home, visitDay, visitTime, viewings);
+
+      setVisitErr('sk-visit-home', findListing(home) ? '' : t.visit.errHome);
+      setVisitErr('sk-visit-name', validName(name) ? '' : t.visit.errName);
+      setVisitErr('sk-visit-phone', validPhone(phone) ? '' : t.visit.errPhone);
+      setVisitErr('sk-visit-slot', slotOk ? '' : t.visit.errSlot);
+
+      const firstBad = !findListing(home)
+        ? $<HTMLElement>('#sk-visit-home')
+        : !validName(name)
+          ? $<HTMLElement>('#sk-visit-name')
+          : !validPhone(phone)
+            ? $<HTMLElement>('#sk-visit-phone')
+            : !slotOk
+              ? $<HTMLElement>('[data-sk-slots] button:not([disabled])')
+              : null;
+      if (firstBad) {
+        firstBad.focus();
+        return;
+      }
+
+      const btn = $<HTMLButtonElement>('[data-sk-visit-submit]');
+      if (btn) {
+        btn.disabled = true;
+        btn.setAttribute('aria-busy', 'true');
+        btn.textContent = t.visit.submitting;
+      }
+      window.setTimeout(() => {
+        if (btn) {
+          btn.disabled = false;
+          btn.removeAttribute('aria-busy');
+          btn.textContent = t.visit.submit;
+        }
+        if (!visitDay || !visitTime || slotTaken(home, visitDay, visitTime, viewings)) {
+          setVisitErr('sk-visit-slot', t.visit.errSlot);
+          renderSlots();
+          return;
+        }
+        viewings = [
+          ...viewings,
+          { id: newId(), propertyId: home, day: visitDay, time: visitTime, name: name.trim(), phone: normalizePhone(phone), notes: notes.trim() },
+        ];
+        persist('viewings', viewings);
+        visitTime = null;
+        const n = $<HTMLInputElement>('#sk-visit-name');
+        const p = $<HTMLInputElement>('#sk-visit-phone');
+        const nt = $<HTMLTextAreaElement>('#sk-visit-notes');
+        if (n) n.value = '';
+        if (p) p.value = '';
+        if (nt) nt.value = '';
+        renderVisit();
+        toast(t.visit.success);
+        live(t.visit.liveAdded);
+      }, 700);
+    });
+
+    homeSelect?.addEventListener('change', () => {
+      visitHome = homeSelect.value;
+      visitTime = null;
+      renderSlots();
+    });
+
+    function cancelViewing(id: string) {
+      viewings = viewings.filter((v) => v.id !== id);
+      persist('viewings', viewings);
+      renderSlots();
+      renderMine();
+      toast(t.visit.cancelled);
+      live(t.visit.liveRemoved);
+    }
+
+    /* ---------- shared refresh ---------- */
+    function refresh() {
+      renderFeatured();
+      renderTray();
+      if (current === 'listings') renderListings();
+      if (current === 'property') renderDetail();
+      if (current === 'compare') renderCompare();
+      if (current === 'visit') renderVisit();
+    }
+
+    /* ---------- clicks (delegated) ---------- */
+    root.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement;
+      const save = target.closest<HTMLElement>('[data-sk-save]');
+      if (save) return toggleSave(save.dataset.skSave ?? '');
+      const cmp = target.closest<HTMLElement>('[data-sk-compare]');
+      if (cmp) return toggleCompare(cmp.dataset.skCompare ?? '');
+      const rm = target.closest<HTMLElement>('[data-sk-remove]');
+      if (rm) return toggleCompare(rm.dataset.skRemove ?? '');
+      const cancel = target.closest<HTMLElement>('[data-sk-cancel]');
+      if (cancel) return cancelViewing(cancel.dataset.skCancel ?? '');
+      if (target.closest('[data-sk-reset]')) return resetFilters();
+      const dayBtn = target.closest<HTMLElement>('[data-sk-day]');
+      if (dayBtn) {
+        visitDay = dayBtn.dataset.skDay ?? null;
+        visitTime = null;
+        renderDays();
+        renderSlots();
+        return;
+      }
+      const slot = target.closest<HTMLButtonElement>('[data-sk-slot]');
+      if (slot && !slot.disabled) {
+        visitTime = slot.dataset.skSlot ?? null;
+        setVisitErr('sk-visit-slot', '');
+        renderSlots();
+        return;
+      }
+      if (target.closest('[data-sk-burger]')) return setMenu(!!menu?.hidden);
+    });
+
+    /* ---------- menu ---------- */
+    const burger = $<HTMLButtonElement>('[data-sk-burger]');
+    const menu = $<HTMLElement>('[data-sk-menu]');
+    function setMenu(open: boolean) {
+      if (!burger || !menu) return;
+      burger.setAttribute('aria-expanded', String(open));
+      menu.hidden = !open;
+    }
+
+    /* ---------- router ---------- */
+    const views = $$<HTMLElement>('[data-view]');
+    const routes = views.map((v) => v.dataset.view ?? '');
+    const parse = () => {
+      const h = window.location.hash;
+      if (h === '' || h === '#' || h === '#/') return { view: 'home', params: new URLSearchParams() };
+      if (!h.startsWith('#/')) return null;
+      const [path, qs] = h.slice(2).split('?');
+      return { view: routes.includes(path) ? path : 'missing', params: new URLSearchParams(qs || '') };
+    };
+
+    const route = (first: boolean) => {
+      const r = parse();
+      if (!r) return;
+      setMenu(false);
+      const changed = r.view !== current;
+      current = r.view;
+      params = r.params;
+      views.forEach((v) => {
+        v.hidden = v.dataset.view !== r.view;
+      });
+      const navId = r.view === 'property' || r.view === 'compare' ? 'listings' : r.view;
+      $$<HTMLElement>('[data-sk-nav]').forEach((a) => {
+        if (a.dataset.skNav === navId) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+      if (r.view === 'listings') renderListings();
+      if (r.view === 'property') renderDetail();
+      if (r.view === 'compare') renderCompare();
+      if (r.view === 'visit') {
+        const id = params.get('id');
+        if (id && findListing(id)) {
+          visitHome = id;
+          visitTime = null;
+          if (homeSelect) homeSelect.value = id;
+        }
+        renderVisit();
+      }
+      if (!first && changed) {
+        window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+        $<HTMLElement>(`[data-view="${r.view}"] [data-sk-title]`)?.focus({ preventScroll: true });
+      }
+    };
+
+    /* ---------- boot ---------- */
+    renderVisitSelect();
+    syncPriceRange('rent', true);
+    prefillBudget();
+    renderFeatured();
+    renderTray();
+    window.addEventListener('hashchange', () => route(false));
+    route(true);
+  }
+</script>
+
+<style is:global>
+  :where(.sk a) { color: inherit; }
+</style>
+<style is:global>
+  .sk {
+    --sk-ink: #0f1d19;
+    --sk-ink-2: #1c3129;
+    --sk-brass: #b8924a;
+    --sk-brass-deep: #79592a;
+    --sk-paper: #f3efe6;
+    --sk-white: #fbf9f4;
+    --sk-sage: #6f8b7a;
+    --sk-stone: #d9d2c3;
+    --sk-line: rgba(15, 29, 25, 0.14);
+    --sk-muted: #55625c;
+    --sk-danger: #9b2c1f;
+    --sk-ok: #2f5d4c;
+    --sk-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    font-family: 'Karla', 'Helvetica Neue', Arial, sans-serif;
+    font-size: 17px;
+    line-height: 1.6;
+    color: var(--sk-ink);
+    background: var(--sk-paper);
+    min-height: 100vh;
+  }
+  .sk *, .sk *::before, .sk *::after { box-sizing: border-box; }
+  .sk [hidden] { display: none !important; }
+  .sk :focus-visible { outline: 3px solid var(--sk-brass); outline-offset: 3px; border-radius: 3px; }
+  .sk img, .sk svg { max-width: 100%; }
+  .sk h1, .sk h2, .sk h3 { margin: 0; font-family: 'Gilda Display', Georgia, serif; font-weight: 400; line-height: 1.15; letter-spacing: -0.01em; }
+  .sk p { margin: 0; }
+  .sk-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  .sk-skip { position: absolute; inset-inline-start: 16px; top: -48px; background: var(--sk-ink); color: var(--sk-paper); padding: 8px 14px; z-index: 50; }
+  .sk-skip:focus { top: 12px; }
+  .sk-wrap { width: 100%; max-width: 1180px; margin-inline: auto; padding-inline: 16px; }
+  .sk-main:focus { outline: none; }
+
+  .sk-h1 { font-size: clamp(2.1rem, 5vw, 3.6rem); }
+  .sk-h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
+  .sk-h3 { font-size: 1.3rem; }
+  .sk-kicker { font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--sk-brass-deep); font-weight: 700; margin-bottom: 14px; }
+  .sk-lede { color: var(--sk-muted); font-size: 1.08rem; max-width: 60ch; margin-top: 16px; }
+  .sk-lede--sm { font-size: 1rem; }
+  .sk-note { color: var(--sk-muted); font-size: 14px; }
+  .sk-hint { color: var(--sk-muted); font-size: 13px; margin-top: 4px; }
+  .sk-block { padding-block: 56px; }
+  .sk-block--tight { padding-block: 24px 56px; }
+  .sk-page-head { padding-block: 56px 32px; }
+  .sk-head-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+  .sk-link { color: var(--sk-brass-deep); font-weight: 700; text-decoration: none; border-bottom: 1px solid currentColor; }
+  .sk-link-btn { background: none; border: 0; padding: 0; color: var(--sk-brass-deep); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+  .sk-cta-row { margin-top: 24px; }
+
+  /* Header */
+  .sk-head { position: sticky; top: 0; z-index: 30; background: rgba(243, 239, 230, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--sk-line); }
+  .sk-head__in { display: flex; align-items: center; gap: 24px; min-height: 72px; }
+  .sk-logo { text-decoration: none; display: inline-flex; }
+  .sk-nav { margin-inline-start: auto; }
+  .sk-nav ul, .sk-menu ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 26px; }
+  .sk-nav a { text-decoration: none; font-size: 15px; font-weight: 600; padding-block: 6px; background: linear-gradient(currentColor, currentColor) no-repeat 0 100% / 0 1px; transition: background-size 0.3s var(--sk-ease); }
+  .sk-nav a:hover, .sk-nav a[aria-current='page'] { background-size: 100% 1px; }
+  .sk-head__act { display: flex; align-items: center; gap: 12px; }
+  .sk-head__cta { white-space: nowrap; }
+  .sk-burger { display: none; width: 44px; height: 44px; border: 1px solid var(--sk-line); background: var(--sk-white); border-radius: 4px; cursor: pointer; padding: 0; }
+  .sk-burger__lines { display: grid; gap: 5px; justify-items: center; }
+  .sk-burger__lines i { display: block; width: 18px; height: 2px; background: var(--sk-ink); }
+  .sk-menu { border-top: 1px solid var(--sk-line); background: var(--sk-paper); padding: 16px; display: grid; gap: 16px; }
+  .sk-menu ul { flex-direction: column; gap: 4px; }
+  .sk-menu ul a { display: block; padding: 10px 0; font-size: 18px; font-weight: 600; text-decoration: none; }
+  .sk-menu .sk-btn { justify-content: center; }
+
+  /* Buttons and chips */
+  .sk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 22px; border-radius: 4px; border: 1px solid var(--sk-ink); font: inherit; font-weight: 700; font-size: 15px; text-decoration: none; cursor: pointer; transition: transform 0.25s var(--sk-ease), background-color 0.25s, color 0.25s; }
+  .sk-btn:hover { transform: translateY(-2px); }
+  .sk-btn:disabled { opacity: 0.6; cursor: progress; transform: none; }
+  .sk-btn--ink { background: var(--sk-ink); color: var(--sk-paper); }
+  .sk-btn--brass { background: var(--sk-brass); border-color: var(--sk-brass); color: var(--sk-ink); }
+  .sk-btn--ghost { background: transparent; color: var(--sk-ink); }
+  .sk-btn--ghost.is-on { background: var(--sk-ink); color: var(--sk-paper); }
+  .sk-btn--block { width: 100%; }
+  .sk-chip { display: inline-flex; align-items: center; min-height: 36px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--sk-line); background: var(--sk-white); font: inherit; font-size: 14px; font-weight: 600; color: var(--sk-ink); cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+  .sk-chip.is-on { background: var(--sk-ink); border-color: var(--sk-ink); color: var(--sk-paper); }
+  .sk-chip--link { text-decoration: none; }
+  .sk-chips { list-style: none; margin: 24px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .sk-chips .sk-chip { min-height: 40px; }
+
+  /* Home hero */
+  .sk-hero { background: var(--sk-ink); color: var(--sk-paper); }
+  .sk-hero .sk-kicker { color: var(--sk-brass); }
+  .sk-hero .sk-lede { color: #c9d1cb; }
+  .sk-hero__grid { display: grid; gap: 40px; align-items: center; padding-block: 64px; }
+  .sk-hero__cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .sk-hero .sk-btn--ink { background: var(--sk-paper); color: var(--sk-ink); border-color: var(--sk-paper); }
+  .sk-hero .sk-btn--ghost { color: var(--sk-paper); border-color: rgba(243, 239, 230, 0.4); }
+  .sk-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 40px 0 0; padding-top: 24px; border-top: 1px solid rgba(243, 239, 230, 0.18); }
+  .sk-stats dt { font-size: 13px; color: #aab6ae; }
+  .sk-stats dd { margin: 4px 0 0; font-family: 'Gilda Display', Georgia, serif; font-size: 1.9rem; color: var(--sk-brass); }
+  .sk-hero__art { border: 1px solid rgba(184, 146, 74, 0.5); border-radius: 6px; overflow: hidden; aspect-ratio: 4 / 3.2; }
+  .sk-hero__art .sk-art { width: 100%; height: 100%; display: block; }
+
+  /* Cards */
+  .sk-grid { display: grid; gap: 24px; grid-template-columns: 1fr; }
+  .sk-card { background: var(--sk-white); border: 1px solid var(--sk-line); border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.35s var(--sk-ease), box-shadow 0.35s var(--sk-ease); }
+  .sk-card:hover { transform: translateY(-4px); box-shadow: 0 22px 40px -28px rgba(15, 29, 25, 0.55); }
+  .sk-card__media { display: block; aspect-ratio: 4 / 3; background: var(--sk-stone); overflow: hidden; }
+  .sk-card__media .sk-art { width: 100%; height: 100%; display: block; transition: transform 0.6s var(--sk-ease); }
+  .sk-card:hover .sk-card__media .sk-art { transform: scale(1.04); }
+  .sk-photo { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .sk-card__media .sk-photo { transition: transform 0.6s var(--sk-ease); }
+  .sk-card:hover .sk-card__media .sk-photo { transform: scale(1.04); }
+  .sk-gallery__item .sk-photo { height: auto; aspect-ratio: 4 / 3; }
+  .sk-card__body { padding: 20px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .sk-card__meta { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sk-brass-deep); font-weight: 700; }
+  .sk-card__title { font-size: 1.3rem; }
+  .sk-card__title a { text-decoration: none; }
+  .sk-card__title a:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .sk-card__price { font-weight: 700; font-size: 1.1rem; }
+  .sk-card__specs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--sk-muted); font-size: 14px; }
+  .sk-card__specs li + li::before { content: '·'; margin-inline-end: 14px; }
+  .sk-card__actions { margin-top: auto; padding-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .sk-card__more { margin-inline-start: auto; font-weight: 700; font-size: 14px; color: var(--sk-brass-deep); }
+  .sk-badge { display: inline-flex; align-self: flex-start; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 99px; }
+  .sk-badge.is-yes { background: #dbe9e1; color: var(--sk-ok); }
+  .sk-badge.is-no { background: #f3dcd6; color: var(--sk-danger); }
+
+  /* Steps */
+  .sk-steps-wrap { border-top: 1px solid var(--sk-line); }
+  .sk-steps { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 28px; counter-reset: none; }
+  .sk-steps li { display: grid; gap: 6px; padding-top: 18px; border-top: 2px solid var(--sk-ink); }
+  .sk-steps__n { font-family: 'Gilda Display', Georgia, serif; color: var(--sk-brass-deep); font-size: 1.1rem; }
+  .sk-steps p { color: var(--sk-muted); }
+
+  /* Listings layout */
+  .sk-listings { display: grid; gap: 32px; padding-block: 8px 72px; }
+  .sk-filters { background: var(--sk-white); border: 1px solid var(--sk-line); border-radius: 6px; padding: 22px; display: grid; gap: 18px; align-content: start; height: fit-content; }
+  .sk-filters__title { font-size: 1.2rem; }
+  .sk-seg { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+  .sk-seg legend, .sk-fieldset legend { font-size: 14px; font-weight: 700; margin-bottom: 8px; padding: 0; }
+  .sk-seg label { position: relative; }
+  .sk-seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .sk-seg span { display: block; text-align: center; padding: 10px; border: 1px solid var(--sk-line); border-radius: 4px; font-weight: 600; cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+  .sk-seg input:checked + span { background: var(--sk-ink); color: var(--sk-paper); border-color: var(--sk-ink); }
+  .sk-seg input:focus-visible + span { outline: 3px solid var(--sk-brass); outline-offset: 2px; }
+  .sk-field { display: grid; gap: 6px; min-width: 0; }
+  .sk-field > label, .sk-field-grid > .sk-field > label { font-size: 14px; font-weight: 700; }
+  .sk-field-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  .sk-field--row { display: block; }
+  .sk-field select, .sk-field input[type='text'], .sk-field input[type='tel'], .sk-field textarea, .sk-filters select {
+    width: 100%; min-height: 46px; padding: 10px 12px; font: inherit; color: var(--sk-ink); background: var(--sk-white); border: 1px solid #b9b3a4; border-radius: 4px;
+  }
+  .sk-field textarea { min-height: 84px; resize: vertical; }
+  .sk-field input:focus, .sk-field select:focus, .sk-field textarea:focus { outline: 3px solid var(--sk-brass); outline-offset: 1px; border-color: var(--sk-ink); }
+  .sk-field input[aria-invalid='true'], .sk-field select[aria-invalid='true'] { border-color: var(--sk-danger); }
+  .sk-field input[type='range'] { width: 100%; accent-color: var(--sk-ink); padding: 0; min-height: 28px; }
+  .sk-range-out { font-weight: 700; font-size: 14px; }
+  .sk-check { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
+  .sk-check input { width: 20px; height: 20px; accent-color: var(--sk-ink); }
+  .sk-count { color: var(--sk-muted); font-weight: 600; margin-bottom: 18px; }
+  .sk-empty { display: grid; justify-items: center; text-align: center; gap: 12px; padding: 48px 24px; background: var(--sk-white); border: 1px dashed #b9b3a4; border-radius: 6px; }
+  .sk-empty--page { max-width: 620px; margin-inline: auto; }
+  .sk-empty__art { width: 180px; }
+  .sk-empty .sk-art { width: 100%; height: auto; }
+  .sk-empty p { color: var(--sk-muted); max-width: 46ch; }
+  .sk-results { min-width: 0; }
+
+  /* Tray and toast */
+  .sk-tray { position: fixed; inset-inline: 16px; bottom: 16px; z-index: 40; max-width: 560px; margin-inline: auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px 12px 18px; background: var(--sk-ink); color: var(--sk-paper); border-radius: 8px; box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.6); }
+  .sk-tray p { font-weight: 600; font-size: 15px; }
+  .sk-tray .sk-btn { min-height: 42px; padding: 8px 16px; }
+  .sk-toast { position: fixed; inset-inline-start: 16px; bottom: 96px; z-index: 45; max-width: 420px; padding: 12px 16px; background: var(--sk-white); border: 1px solid var(--sk-line); border-inline-start: 4px solid var(--sk-brass); border-radius: 4px; box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.45); font-weight: 600; font-size: 15px; animation: sk-in 0.35s var(--sk-ease); }
+  @keyframes sk-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* Property detail */
+  .sk-detail { padding-block: 28px 72px; display: grid; gap: 36px; }
+  .sk-back { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; text-decoration: none; color: var(--sk-brass-deep); width: fit-content; }
+  .sk-back__ico { flex: none; }
+  .sk-detail__top { display: grid; gap: 32px; }
+  .sk-detail__head { display: grid; gap: 14px; align-content: start; }
+  .sk-detail__price { display: flex; flex-direction: column; gap: 2px; font-size: 1.3rem; }
+  .sk-detail__price strong { font-family: 'Gilda Display', Georgia, serif; font-weight: 400; font-size: 2rem; }
+  .sk-detail__actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .sk-detail__actions .sk-btn--ghost.is-on { color: var(--sk-paper); }
+  .sk-gallery { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .sk-gallery__item { margin: 0; position: relative; border-radius: 6px; overflow: hidden; border: 1px solid var(--sk-line); background: var(--sk-stone); }
+  .sk-gallery__item .sk-art { display: block; width: 100%; height: auto; aspect-ratio: 320 / 220; }
+  .sk-gallery__item figcaption { position: absolute; inset-inline-start: 10px; bottom: 10px; background: var(--sk-ink); color: var(--sk-paper); font-size: 13px; padding: 4px 10px; border-radius: 99px; }
+  .sk-specs { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; border-top: 2px solid var(--sk-ink); }
+  .sk-specs > div { padding: 14px 0; border-bottom: 1px solid var(--sk-line); display: flex; justify-content: space-between; gap: 12px; }
+  .sk-specs dt { color: var(--sk-muted); font-size: 14px; }
+  .sk-specs dd { margin: 0; font-weight: 700; text-align: end; }
+  .sk-detail__about, .sk-detail__amen, .sk-plan-wrap { display: grid; gap: 14px; align-content: start; }
+  .sk-amen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 10px; }
+  .sk-amen li { padding-inline-start: 26px; position: relative; }
+  .sk-amen li::before { content: ''; position: absolute; inset-inline-start: 0; top: 0.55em; width: 12px; height: 2px; background: var(--sk-brass); }
+  .sk-plan-box { background: var(--sk-white); border: 1px solid var(--sk-line); border-radius: 6px; padding: 16px; }
+  .sk-plan { display: block; width: 100%; height: auto; }
+  .sk-plan text { font-family: 'Karla', sans-serif; }
+
+  /* Compare table */
+  .sk-table-wrap { overflow-x: auto; border: 1px solid var(--sk-line); border-radius: 6px; background: var(--sk-white); }
+  .sk-table { width: 100%; border-collapse: collapse; min-width: 560px; }
+  .sk-table th, .sk-table td { padding: 14px 16px; text-align: start; border-bottom: 1px solid var(--sk-line); vertical-align: top; }
+  .sk-table thead th { font-family: 'Gilda Display', Georgia, serif; font-weight: 400; font-size: 1.15rem; }
+  .sk-table thead th a { text-decoration: none; display: block; margin-bottom: 4px; }
+  .sk-table tbody th { font-weight: 700; color: var(--sk-muted); width: 170px; font-size: 14px; }
+
+  /* Calculator */
+  .sk-calc { display: grid; gap: 24px; padding-block: 8px 72px; }
+  .sk-card-panel { background: var(--sk-white); border: 1px solid var(--sk-line); border-radius: 6px; padding: 26px; display: grid; gap: 18px; align-content: start; }
+  .sk-card-panel form { display: grid; gap: 16px; }
+  .sk-err { color: var(--sk-danger); font-size: 14px; font-weight: 600; min-height: 0; }
+  .sk-err:empty { display: none; }
+  .sk-out { min-height: 0; }
+  .sk-out__list { margin: 0; display: grid; gap: 0; border-top: 2px solid var(--sk-ink); }
+  .sk-out__list > div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--sk-line); }
+  .sk-out__list dt { color: var(--sk-muted); font-size: 14px; }
+  .sk-out__list dd { margin: 0; font-weight: 700; text-align: end; }
+  .sk-out__list .sk-out__lead dd { font-family: 'Gilda Display', Georgia, serif; font-size: 1.6rem; font-weight: 400; color: var(--sk-brass-deep); }
+  .sk-out__list .sk-out__lead dt:empty + dd { color: var(--sk-ink); }
+
+  /* Visits */
+  .sk-visit { display: grid; gap: 24px; padding-block: 8px 72px; }
+  .sk-fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+  .sk-days { display: flex; flex-wrap: wrap; gap: 8px; }
+  .sk-day, .sk-slot { min-height: 44px; padding: 8px 14px; border-radius: 4px; border: 1px solid #b9b3a4; background: var(--sk-white); font: inherit; font-weight: 600; font-size: 15px; color: var(--sk-ink); cursor: pointer; transition: background-color 0.2s, color 0.2s, border-color 0.2s; }
+  .sk-day.is-on, .sk-slot.is-on { background: var(--sk-ink); border-color: var(--sk-ink); color: var(--sk-paper); }
+  .sk-slots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .sk-slot:disabled { background: #ece8df; color: #8a8576; text-decoration: line-through; cursor: not-allowed; border-style: dashed; }
+  .sk-mine { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .sk-mine__item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--sk-line); border-radius: 4px; background: var(--sk-paper); }
+  .sk-mine__item > div { display: grid; gap: 2px; }
+  .sk-mine__item strong { font-family: 'Gilda Display', Georgia, serif; font-weight: 400; font-size: 1.1rem; }
+
+  /* 404 */
+  .sk-missing__card { padding-block: 96px; display: grid; gap: 16px; justify-items: start; }
+
+  /* Footer */
+  .sk-foot { background: var(--sk-ink); color: #c9d1cb; padding-block: 56px 0; margin-top: 0; }
+  .sk-foot__grid { display: grid; gap: 32px; grid-template-columns: 1fr; padding-bottom: 40px; }
+  .sk-foot__tag { margin-top: 16px; max-width: 34ch; color: #aab6ae; }
+  .sk-foot__h { font-size: 13px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--sk-brass); font-family: 'Karla', sans-serif; font-weight: 700; margin-bottom: 12px; }
+  .sk-foot__addr { font-style: normal; display: grid; gap: 4px; }
+  .sk-foot__links { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .sk-foot__links a { text-decoration: none; }
+  .sk-foot__bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-block: 18px; border-top: 1px solid rgba(243, 239, 230, 0.14); font-size: 14px; }
+  .sk-foot__bar a { color: var(--sk-brass); }
+  .sk-foot a:focus-visible { outline-color: var(--sk-brass); }
+
+  /* Responsive */
+  @media (min-width: 720px) {
+    .sk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sk-grid--list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sk-field-grid { grid-template-columns: 1fr 1fr; }
+    .sk-gallery { grid-template-columns: 2fr 1fr; grid-template-rows: auto auto; }
+    .sk-gallery__item:first-child { grid-row: span 2; }
+    .sk-gallery__item:first-child .sk-art { aspect-ratio: auto; height: 100%; }
+    .sk-gallery__item:first-child .sk-photo { aspect-ratio: auto; height: 100%; }
+    .sk-amen { grid-template-columns: 1fr 1fr; }
+    .sk-foot__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .sk-listings { grid-template-columns: 280px 1fr; align-items: start; }
+    .sk-calc { grid-template-columns: 1fr 1fr; align-items: start; }
+    .sk-visit { grid-template-columns: 1fr 340px; align-items: start; }
+    .sk-hero__grid { grid-template-columns: 1.05fr 1fr; }
+    .sk-steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .sk-detail__top { grid-template-columns: 1fr 1.25fr; align-items: start; }
+    .sk-gallery { grid-template-columns: 1fr; }
+    .sk-gallery__item:first-child { grid-row: auto; }
+    .sk-gallery__item:first-child .sk-art { aspect-ratio: 320 / 220; height: auto; }
+    .sk-gallery__item:first-child .sk-photo { aspect-ratio: 4 / 3; height: auto; }
+  }
+  @media (min-width: 1000px) {
+    .sk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .sk-grid--list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sk-listings { grid-template-columns: 280px minmax(0, 1fr); }
+  }
+  @media (max-width: 980px) {
+    .sk-nav, .sk-head__cta { display: none; }
+    .sk-burger { display: block; }
+    .sk-head__in > .sk-logo { margin-inline-end: auto; }
+  }
+  @media (min-width: 981px) {
+    .sk-menu { display: none !important; }
+  }
+  @media (max-width: 719px) {
+    .sk-tray { flex-wrap: wrap; }
+    .sk-stats { grid-template-columns: 1fr 1fr 1fr; }
+    .sk-specs { grid-template-columns: 1fr; }
+  }
+
+  /* Arabic: no letter-spacing, Arabic faces, logical properties already in use */
+  .sk[lang='ar'] { font-family: 'Mada', 'Karla', sans-serif; font-size: 17px; }
+  .sk[lang='ar'] h1, .sk[lang='ar'] h2, .sk[lang='ar'] h3 { font-family: 'Amiri', Georgia, serif; font-weight: 700; line-height: 1.4; letter-spacing: 0; }
+  .sk[lang='ar'] .sk-kicker, .sk[lang='ar'] .sk-card__meta, .sk[lang='ar'] .sk-foot__h { letter-spacing: 0; text-transform: none; font-size: 15px; }
+  .sk[lang='ar'] .sk-detail__price strong, .sk[lang='ar'] .sk-stats dd, .sk[lang='ar'] .sk-steps__n, .sk[lang='ar'] .sk-table thead th, .sk[lang='ar'] .sk-mine__item strong { font-family: 'Amiri', Georgia, serif; font-weight: 700; }
+  .sk[lang='ar'] .sk-brandlogo { direction: rtl; }
+  .sk[lang='ar'] .sk-card__specs li + li::before { margin-inline-end: 14px; }
+  .sk[lang='ar'] .sk-table tbody th { width: 150px; }
+  .sk[lang='ar'] .sk-nav a { font-size: 16px; }
+  .sk[lang='ar'] .sk-stats dt, .sk[lang='ar'] .sk-field > label { font-size: 15px; }
+  .sk[lang='ar'] .sk-card__price, .sk[lang='ar'] .sk-out__list dd { font-variant-numeric: normal; }
+  .sk[dir='rtl'] .sk-back__ico { transform: scaleX(-1); }
+  .sk[dir='rtl'] .sk-nav a { background-position: 100% 100%; }
+
+  /* Motion preferences */
+  @media (prefers-reduced-motion: reduce) {
+    .sk *, .sk *::before, .sk *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+    .sk-card:hover, .sk-btn:hover { transform: none; }
+  }
+</style>
