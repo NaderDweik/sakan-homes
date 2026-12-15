@@ -48,6 +48,7 @@ export const meta: DemoMeta = {
       'A waiting list that books the next person when a place opens',
       'Reminders for the team to send, written in each guest\'s language',
       'Guest cards for the team with history and notes',
+      'An activity log of every change at the staff desk',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -79,6 +80,7 @@ export const meta: DemoMeta = {
       'قائمة انتظار تحجز للشخص التالي فور توفر مكان',
       'رسائل تذكير جاهزة للإرسال بلغة كل ضيف',
       'بطاقات الضيوف للفريق مع السجل والملاحظات',
+      'سجل لكل تغيير يتم من مكتب الفريق',
     ],
   },
   views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit', 'moving', 'searches', 'commute', 'split', 'comfort', 'offline', 'privacy', 'lease', 'shortlist', 'recap', 'sessions', 'manage', 'desk'],
