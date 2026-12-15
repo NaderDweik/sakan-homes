@@ -1,0 +1,139 @@
+---
+// View #/sun: which rooms get direct sun, judged by the way each window faces, with a table by direction.
+import { strings } from './strings';
+import { DIRECTIONS, SEASONS, SUN_HOURS, WANTED, HOT_SUMMER_HOURS, DEFAULT_FACING, assessAll } from './logic';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const start = assessAll({}, DEFAULT_FACING);
+const data = JSON.stringify({
+  seasons: s.seasons,
+  hoursShort: s.hoursShort,
+  winterGood: s.winterGood,
+  winterSome: s.winterSome,
+  winterLittle: s.winterLittle,
+  hot: s.hot,
+  wanted: WANTED,
+  hotHours: HOT_SUMMER_HOURS,
+}).split('<').join('\\u003c');
+const fill = (t: string, h: number) => t.replace('{h}', String(h));
+const hours = (h: number) => s.hoursShort.replace('{h}', String(h));
+const verdictWinter = (r: (typeof start)[number]) =>
+  r.winter === 'good' ? fill(s.winterGood, r.hours.winter) : r.winter === 'some' ? fill(s.winterSome, r.hours.winter) : fill(s.winterLittle, r.hours.winter);
+---
+<section class="sk-view" data-view="sun" aria-labelledby="sun-h" data-sun={data} hidden>
+  <div class="sk-wrap sk-page-head">
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="sun-h" tabindex="-1" data-sk-title>{s.title}</h1>
+    <p class="sk-lede sk-lede--sm">{s.lead}</p>
+  </div>
+
+  <div class="sk-wrap sun-page">
+    <ul class="sun-rooms">
+      {start.map((r) => (
+        <li class="sun-room" data-sun-room={r.room}>
+          <div class="sun-room__head">
+            <h2 class="sk-h3">{s.rooms[r.room]}</h2>
+            <div class="sk-field">
+              <label for={`sun-${r.room}`}>{s.facing}</label>
+              <select id={`sun-${r.room}`} name={r.room}>
+                {DIRECTIONS.map((d) => (
+                  <option value={d} selected={d === r.direction}>{s.dirs[d]}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <p class="sun-room__hours" data-sun-hours>
+            {SEASONS.map((se) => `${s.seasons[se]}: ${hours(r.hours[se])}`).join(' · ')}
+          </p>
+          <p class="sun-room__verdict" data-sun-winter>{verdictWinter(r)}</p>
+          <p class="sun-room__hot" data-sun-hot hidden={!r.hot}>{fill(s.hot, r.hours.summer)}</p>
+        </li>
+      ))}
+    </ul>
+
+    <div class="sk-card-panel sun-table">
+      <h2 class="sk-h3">{s.tableTitle}</h2>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{s.tableDir}</th>
+            {SEASONS.map((se) => <th scope="col">{s.seasons[se]}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {DIRECTIONS.map((d) => (
+            <tr>
+              <th scope="row">{s.dirs[d]}</th>
+              {SEASONS.map((se) => <td>{hours(SUN_HOURS[d][se])}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p class="sk-hint">{fill(s.note, WANTED.living)}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { assessAll, ROOMS, DEFAULT_FACING, type Room } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-sun]');
+  if (root) {
+    const d = JSON.parse(root.dataset.sun ?? '{}') as {
+      seasons: Record<string, string>; hoursShort: string; winterGood: string; winterSome: string;
+      winterLittle: string; hot: string; wanted: Record<Room, number>; hotHours: number;
+    };
+    const hours = (h: number) => d.hoursShort.replace('{h}', String(h));
+    const fill = (t: string, h: number) => t.replace('{h}', String(h));
+    const rooms = root.querySelectorAll<HTMLElement>('[data-sun-room]');
+
+    const render = () => {
+      const choice: Partial<Record<Room, string>> = {};
+      for (const room of ROOMS) {
+        const select = root.querySelector<HTMLSelectElement>(`select[name="${room}"]`);
+        if (select) choice[room] = select.value;
+      }
+      const all = assessAll(choice, DEFAULT_FACING);
+      for (const r of all) {
+        const li = Array.from(rooms).find((el) => el.dataset.sunRoom === r.room);
+        if (!li) continue;
+        const seasons = ['winter', 'mid', 'summer'] as const;
+        li.querySelector<HTMLElement>('[data-sun-hours]')!.textContent = seasons.map((se) => `${d.seasons[se]}: ${hours(r.hours[se])}`).join(' · ');
+        const verdict = r.winter === 'good' ? d.winterGood : r.winter === 'some' ? d.winterSome : d.winterLittle;
+        li.querySelector<HTMLElement>('[data-sun-winter]')!.textContent = fill(verdict, r.hours.winter);
+        const hot = li.querySelector<HTMLElement>('[data-sun-hot]')!;
+        hot.hidden = !r.hot;
+        hot.textContent = fill(d.hot, r.hours.summer);
+      }
+    };
+
+    root.addEventListener('change', render);
+  }
+</script>
+
+<style is:global>
+  .sun-page { display: grid; gap: 24px; padding-block: 8px 72px; }
+  .sun-rooms { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; min-width: 0; }
+  .sun-room { display: grid; gap: 10px; padding: 22px; background: var(--sk-white); border: 1px solid var(--sk-line); border-radius: 6px; min-width: 0; }
+  .sun-room p { margin: 0; }
+  .sun-room__head { display: grid; gap: 12px; }
+  .sun-room__head .sk-h3 { margin: 0; }
+  .sun-room__hours { font-weight: 600; color: var(--sk-muted); font-size: 15px; }
+  .sun-room__verdict { font-weight: 600; }
+  .sun-room__hot { color: var(--sk-danger); font-weight: 600; }
+  .sun-room [hidden] { display: none; }
+  .sun-table { gap: 14px; align-content: start; min-width: 0; }
+  .sun-table p { margin: 0; }
+  .sun-table table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .sun-table th, .sun-table td { text-align: start; padding: 8px 4px; border-bottom: 1px solid var(--sk-line); }
+  .sun-table td, .sun-table thead th:not(:first-child) { text-align: end; }
+  @media (min-width: 720px) {
+    .sun-room__head { grid-template-columns: 1fr minmax(0, 240px); align-items: end; }
+  }
+  @media (min-width: 900px) {
+    .sun-page { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); align-items: start; }
+    .sun-table { position: sticky; top: 110px; }
+  }
+</style>

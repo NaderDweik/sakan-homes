@@ -1,0 +1,41 @@
+// Copy for the sun tool. {h} is replaced by a number of hours.
+const en = {
+  kicker: 'Sun exposure',
+  title: 'Which rooms get the sun?',
+  lead: 'Choose the way each room faces. The table shows roughly how many hours of direct sun its window gets in winter, in the middle months and in summer. These are our estimates for Amman. Check the real view, balconies and neighbouring buildings on the day.',
+  rooms: { living: 'Living room', kitchen: 'Kitchen', bed1: 'Main bedroom', bed2: 'Second bedroom' },
+  facing: 'Window faces',
+  dirs: { N: 'North', NE: 'North-east', E: 'East', SE: 'South-east', S: 'South', SW: 'South-west', W: 'West', NW: 'North-west' },
+  seasons: { winter: 'Winter', mid: 'Spring and autumn', summer: 'Summer' },
+  hoursShort: '{h} h',
+  winterGood: 'Bright in winter, with {h} hours of sun.',
+  winterSome: 'Some winter sun, about {h} hours. Keep the room bright with a light colour.',
+  winterLittle: 'Little or no direct sun in winter. Plan for lamps during the day.',
+  hot: 'Strong summer sun, about {h} hours. Plan shading or blinds.',
+  tableTitle: 'By direction',
+  tableDir: 'Faces',
+  note: 'Hours are for an average day. A living room wants {h} hours of winter sun to feel bright. Other rooms want 3. South windows get less sun in summer because the sun is high, so a balcony roof or blinds cut it further. East and west windows get low sun that is hard to block.',
+  footLink: 'Sun exposure',
+};
+
+export const strings: { en: typeof en; ar: typeof en } = {
+  en,
+  ar: {
+    kicker: 'الشمس في الشقة',
+    title: 'أي الغرف تصلها الشمس؟',
+    lead: 'اختر الجهة التي تواجهها كل غرفة. يعرض الجدول تقريباً عدد ساعات أشعة الشمس المباشرة التي تصل نافذتها في الشتاء وفي أشهر الربيع والخريف وفي الصيف. هذه تقديرات منا لعمّان. تحقق من المنظر والشرفات والمباني المجاورة في يوم المعاينة.',
+    rooms: { living: 'الصالة', kitchen: 'المطبخ', bed1: 'غرفة النوم الرئيسية', bed2: 'غرفة النوم الثانية' },
+    facing: 'تطل النافذة على',
+    dirs: { N: 'الشمال', NE: 'الشمال الشرقي', E: 'الشرق', SE: 'الجنوب الشرقي', S: 'الجنوب', SW: 'الجنوب الغربي', W: 'الغرب', NW: 'الشمال الغربي' },
+    seasons: { winter: 'الشتاء', mid: 'الربيع والخريف', summer: 'الصيف' },
+    hoursShort: '{h} س',
+    winterGood: 'مضاءة في الشتاء، وتصلها الشمس {h} ساعات.',
+    winterSome: 'بعض شمس الشتاء، نحو {h} ساعات. أبقِ الغرفة مضيئة بألوان فاتحة.',
+    winterLittle: 'شمس مباشرة قليلة أو معدومة في الشتاء. خطط للإضاءة الصناعية نهاراً.',
+    hot: 'شمس صيفية قوية، نحو {h} ساعات. خطط لتظليل النافذة بستائر أو شيش.',
+    tableTitle: 'حسب الجهة',
+    tableDir: 'تطل على',
+    note: 'الساعات لمتوسط يوم. تحتاج الصالة إلى {h} ساعات من شمس الشتاء لتبدو مضيئة. والغرف الأخرى إلى 3 ساعات. تصل النوافذ الجنوبية شمس أقل في الصيف لأن الشمس تكون عالية، وسقف الشرفة أو الستائر تحجب منها المزيد. أما النوافذ الشرقية والغربية فتصلها شمس منخفضة يصعب حجبها.',
+    footLink: 'الشمس في الشقة',
+  },
+};
