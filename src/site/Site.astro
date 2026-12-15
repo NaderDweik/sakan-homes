@@ -1,4 +1,5 @@
 ---
+import PrivacyCentre from '../features/privacy-centre/PrivacyCentre.astro';
 import OfflineApp from '../features/offline-app/OfflineApp.astro';
 import SiteTools from '../features/site-tools/SiteTools.astro';
 import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
@@ -385,6 +386,7 @@ const roomPhotos = Object.fromEntries(
     <!-- ================= 404 ================= -->
     <ComfortSettings lang={lang} />
     <OfflineApp lang={lang} />
+    <PrivacyCentre lang={lang} />
     <section class="sk-view sk-missing" data-view="missing" aria-labelledby="sk-h-missing" hidden>
       <div class="sk-wrap sk-missing__card">
         <p class="sk-kicker">{t.missing.kicker}</p>
