@@ -1,0 +1,250 @@
+---
+// View #/split: split the rent and bills between flatmates by private room size. Opens from a rent listing with the rent filled in. Nothing is saved.
+import { listings, content } from '../../site/content';
+import { strings } from './strings';
+import { LIMITS, DEFAULT_SHARED_PCT } from './logic';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const data = JSON.stringify({
+  s,
+  lang,
+  currency: content[lang].common.currency,
+  limits: LIMITS,
+  sharedDefault: DEFAULT_SHARED_PCT,
+  rentHomes: listings.filter((l) => l.kind === 'rent').map((l) => ({ id: l.id, title: l.title[lang], price: l.price })),
+}).split('<').join('\\u003c');
+---
+<section class="sk-view" data-view="split" aria-labelledby="fs-h" data-split={data} hidden>
+  <div class="sk-wrap sk-page-head">
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="fs-h" tabindex="-1" data-sk-title>{s.title}</h1>
+    <p class="sk-lede sk-lede--sm">{s.lead}</p>
+  </div>
+
+  <div class="sk-wrap fs-page">
+    <form class="sk-card-panel fs-setup" data-fs-form novalidate>
+      <div class="sk-field">
+        <label for="fs-rent">{s.rent}</label>
+        <input id="fs-rent" type="text" inputmode="numeric" aria-describedby="fs-rent-hint fs-err-rent" data-fs-rent />
+        <p class="sk-hint" id="fs-rent-hint">{s.rentHint}</p>
+        <p class="sk-err" id="fs-err-rent" data-fs-err="rent"></p>
+        <p class="sk-hint" data-fs-from hidden></p>
+      </div>
+      <div class="sk-field">
+        <label for="fs-bills">{s.bills}</label>
+        <input id="fs-bills" type="text" inputmode="numeric" aria-describedby="fs-bills-hint fs-err-bills" data-fs-bills />
+        <p class="sk-hint" id="fs-bills-hint">{s.billsHint}</p>
+        <p class="sk-err" id="fs-err-bills" data-fs-err="bills"></p>
+      </div>
+      <div class="sk-field">
+        <label for="fs-pct">{s.sharedPct}</label>
+        <input id="fs-pct" type="text" inputmode="numeric" aria-describedby="fs-pct-hint fs-err-pct" data-fs-pct />
+        <p class="sk-hint" id="fs-pct-hint">{s.sharedHint}</p>
+        <p class="sk-err" id="fs-err-pct" data-fs-err="pct"></p>
+      </div>
+      <div class="sk-field">
+        <label for="fs-count">{s.people}</label>
+        <select id="fs-count" data-fs-count>
+          {[2, 3, 4, 5].map((n) => <option value={n}>{s.peopleOpt.replace('{n}', String(n))}</option>)}
+        </select>
+      </div>
+      <div class="fs-people" data-fs-people></div>
+      <p class="sk-hint">{s.estimate}</p>
+    </form>
+
+    <div class="fs-main">
+      <p class="fs-summary" aria-live="polite" data-fs-summary>{s.noResults}</p>
+      <h2 class="sk-h3" data-fs-heading hidden>{s.results}</h2>
+      <ol class="fs-list" data-fs-list></ol>
+      <p class="fs-total" data-fs-total></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { parseWhole, splitCosts, type Person } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-split]');
+  const rentIn = root?.querySelector<HTMLInputElement>('[data-fs-rent]');
+  const billsIn = root?.querySelector<HTMLInputElement>('[data-fs-bills]');
+  const pctIn = root?.querySelector<HTMLInputElement>('[data-fs-pct]');
+  const countSel = root?.querySelector<HTMLSelectElement>('[data-fs-count]');
+  const peopleBox = root?.querySelector<HTMLElement>('[data-fs-people]');
+  const fromEl = root?.querySelector<HTMLElement>('[data-fs-from]');
+  const summary = root?.querySelector<HTMLElement>('[data-fs-summary]');
+  const heading = root?.querySelector<HTMLElement>('[data-fs-heading]');
+  const listEl = root?.querySelector<HTMLElement>('[data-fs-list]');
+  const totalEl = root?.querySelector<HTMLElement>('[data-fs-total]');
+
+  if (root && rentIn && billsIn && pctIn && countSel && peopleBox && fromEl && summary && heading && listEl && totalEl) {
+    const d = JSON.parse(root.dataset.split ?? '{}') as {
+      s: Record<string, any>;
+      lang: 'en' | 'ar';
+      currency: string;
+      limits: { rentMin: number; rentMax: number; billsMax: number; sqmMin: number; sqmMax: number; peopleMin: number; peopleMax: number; nameMax: number };
+      sharedDefault: number;
+      rentHomes: { id: string; title: string; price: number }[];
+    };
+    const t = d.s;
+    const L = d.limits;
+    const fmt = new Intl.NumberFormat('en-US');
+    const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const DEFAULT_SQM = [14, 10, 12, 16, 11];
+
+    const errFor = (r: { ok: false; error: string }, min: number, max: number) =>
+      r.error === 'required' ? t.errRequired : r.error === 'number' ? t.errNumber : fill(t.errRange, { min, max });
+
+    /** Shows the message under a field and marks it invalid. Returns the value, or null. */
+    const field = (input: HTMLInputElement, id: string, min: number, max: number, show: boolean, blankIs?: number): number | null => {
+      const r = parseWhole(input.value, min, max, blankIs);
+      const err = root.querySelector<HTMLElement>(`[data-fs-err="${id}"]`);
+      if (err) err.textContent = r.ok || !show ? '' : errFor(r, min, max);
+      input.setAttribute('aria-invalid', r.ok || !show ? 'false' : 'true');
+      return r.ok ? r.value : null;
+    };
+
+    const personField = (i: number, kind: 'name' | 'sqm', value: string, label: string, hint: string) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'sk-field';
+      const lab = document.createElement('label');
+      lab.htmlFor = `fs-${kind}-${i}`;
+      lab.textContent = label;
+      const input = document.createElement('input');
+      input.id = `fs-${kind}-${i}`;
+      input.type = 'text';
+      input.value = value;
+      input.dataset.fsPerson = kind;
+      input.dataset.index = String(i);
+      if (kind === 'sqm') {
+        input.inputMode = 'numeric';
+        input.setAttribute('aria-describedby', `fs-hint-${i} fs-err-sqm-${i}`);
+      } else {
+        input.maxLength = L.nameMax;
+      }
+      const hintEl = document.createElement('p');
+      hintEl.className = 'sk-hint';
+      hintEl.id = `fs-hint-${i}`;
+      hintEl.textContent = hint;
+      const err = document.createElement('p');
+      err.className = 'sk-err';
+      err.id = `fs-err-sqm-${i}`;
+      err.dataset.fsErrSqm = String(i);
+      wrap.append(lab, input);
+      if (kind === 'sqm') wrap.append(hintEl);
+      wrap.append(err);
+      return wrap;
+    };
+
+    /** Builds one labelled group per flatmate. Values typed so far are kept when the count changes. */
+    const buildPeople = () => {
+      const n = Number(countSel.value);
+      const prev = Array.from(peopleBox.querySelectorAll<HTMLInputElement>('[data-fs-person]'));
+      const value = (i: number, kind: 'name' | 'sqm') => {
+        const hit = prev.find((x) => x.dataset.index === String(i) && x.dataset.fsPerson === kind);
+        return hit ? hit.value : kind === 'sqm' ? String(DEFAULT_SQM[i] ?? 12) : '';
+      };
+      peopleBox.replaceChildren();
+      for (let i = 0; i < n; i++) {
+        const group = document.createElement('fieldset');
+        group.className = 'fs-person';
+        const legend = document.createElement('legend');
+        legend.textContent = fill(t.person, { n: i + 1 });
+        group.append(legend, personField(i, 'name', value(i, 'name'), t.name, ''), personField(i, 'sqm', value(i, 'sqm'), t.room, t.roomHint));
+        peopleBox.append(group);
+      }
+    };
+
+    /** Reads, checks, and writes the split. `show` is false on first load, so empty fields are not flagged before anyone types. */
+    const update = (show = true) => {
+      const rent = field(rentIn, 'rent', L.rentMin, L.rentMax, show);
+      const bills = field(billsIn, 'bills', 0, L.billsMax, show, 0);
+      const pct = field(pctIn, 'pct', 0, 100, show);
+      const sqmInputs = Array.from(peopleBox.querySelectorAll<HTMLInputElement>('[data-fs-person="sqm"]'));
+      const nameInputs = Array.from(peopleBox.querySelectorAll<HTMLInputElement>('[data-fs-person="name"]'));
+      const people: Person[] = [];
+      let peopleOk = true;
+      sqmInputs.forEach((input, i) => {
+        const r = parseWhole(input.value, L.sqmMin, L.sqmMax);
+        const err = peopleBox.querySelector<HTMLElement>(`[data-fs-err-sqm="${i}"]`);
+        if (err) err.textContent = r.ok || !show ? '' : errFor(r, L.sqmMin, L.sqmMax);
+        input.setAttribute('aria-invalid', r.ok || !show ? 'false' : 'true');
+        if (!r.ok) peopleOk = false;
+        else people.push({ name: (nameInputs[i]?.value ?? '').trim().slice(0, L.nameMax), sqm: r.value });
+      });
+
+      listEl.replaceChildren();
+      totalEl.textContent = '';
+      if (rent === null || bills === null || pct === null || !peopleOk) {
+        summary.textContent = t.noResults;
+        heading.hidden = true;
+        return;
+      }
+      const shares = splitCosts(rent, bills, pct, people);
+      people.forEach((p, i) => {
+        const li = document.createElement('li');
+        li.className = 'fs-row';
+        const name = p.name || fill(t.person, { n: i + 1 });
+        li.textContent = fill(t.perPerson, { name, amount: fmt.format(shares[i]) });
+        listEl.append(li);
+      });
+      const total = rent + bills;
+      summary.textContent = '';
+      heading.hidden = false;
+      const billLine = bills > 0 ? `${fill(t.billsEach, { amount: fmt.format(Math.round(bills / people.length)) })} ` : '';
+      totalEl.textContent = `${billLine}${fill(t.total, { total: fmt.format(total) })}`;
+    };
+
+    /** Opens from a rent listing with the rent filled in. Only rent listings are accepted. */
+    const fromHash = () => {
+      if (!window.location.hash.startsWith('#/split')) return;
+      const id = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('id');
+      const home = d.rentHomes.find((h) => h.id === id);
+      if (!home) {
+        fromEl.hidden = true;
+        return;
+      }
+      rentIn.value = String(home.price);
+      fromEl.textContent = fill(t.fromListing, { title: home.title });
+      fromEl.hidden = false;
+      update();
+    };
+
+    root.addEventListener('input', (e) => {
+      const target = e.target as HTMLElement;
+      if (target === rentIn) fromEl.hidden = true;
+      update();
+    });
+    countSel.addEventListener('change', () => {
+      buildPeople();
+      update();
+    });
+
+    pctIn.value = String(d.sharedDefault);
+    buildPeople();
+    update(false);
+    window.addEventListener('hashchange', fromHash);
+    fromHash();
+  }
+</script>
+
+<style is:global>
+  .fs-page { display: grid; gap: 24px; padding-block: 8px 72px; min-width: 0; }
+  .fs-setup { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .fs-setup > p { margin: 0; }
+  .fs-setup .sk-err, .fs-setup .sk-hint { margin: 0; }
+  .fs-setup [aria-invalid='true'] { border-color: var(--sk-danger); }
+  .fs-people { display: grid; gap: 14px; }
+  .fs-person { display: grid; gap: 12px; margin: 0; padding: 14px; border: 1px solid var(--sk-line); border-radius: 6px; min-width: 0; }
+  .fs-person legend { padding: 0 6px; font-weight: 700; }
+  .fs-main { display: grid; gap: 14px; min-width: 0; align-content: start; }
+  .fs-summary, .fs-total { margin: 0; }
+  .fs-summary { font-weight: 600; }
+  .fs-list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .fs-row { padding-block: 14px; border-bottom: 1px solid var(--sk-line); font-size: 17px; font-weight: 600; overflow-wrap: anywhere; }
+  .fs-total { color: var(--sk-muted); }
+  @media (min-width: 900px) {
+    .fs-page { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: start; }
+  }
+</style>

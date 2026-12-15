@@ -23,6 +23,8 @@ import { strings as searchTool } from '../features/saved-searches/strings';
 import { MAX_SEARCHES } from '../features/saved-searches/logic';
 import CommuteFinder from '../features/commute-finder/CommuteFinder.astro';
 import { strings as commuteTool } from '../features/commute-finder/strings';
+import FlatmateSplit from '../features/flatmate-split/FlatmateSplit.astro';
+import { strings as splitTool } from '../features/flatmate-split/strings';
 import { strings as rentBuy } from '../features/rent-vs-buy/strings';
 
 interface Props { lang: 'en' | 'ar'; }
@@ -316,6 +318,9 @@ const roomPhotos = Object.fromEntries(
     <!-- ================= COMMUTE FINDER ================= -->
     <CommuteFinder lang={lang} />
 
+    <!-- ================= FLATMATE SPLIT ================= -->
+    <FlatmateSplit lang={lang} />
+
     <!-- ================= VISITS ================= -->
     <section class="sk-view" data-view="visit" aria-labelledby="sk-h-visit" hidden>
       <div class="sk-wrap sk-page-head">
@@ -419,6 +424,7 @@ const roomPhotos = Object.fromEntries(
           <li><a href="#/moving">{movingTool[lang].footLink}</a></li>
           <li><a href="#/searches">{searchTool[lang].footLink}</a></li>
           <li><a href="#/commute">{commuteTool[lang].footLink}</a></li>
+          <li><a href="#/split">{splitTool[lang].footLink}</a></li>
         </ul>
       </div>
     </div>
@@ -893,7 +899,9 @@ const roomPhotos = Object.fromEntries(
         move.setAttribute('href', '#/moving');
         const commute = el('a', 'sk-btn sk-btn--ghost', t.property.commute);
         commute.setAttribute('href', '#/commute');
-        actions.append(move, commute);
+        const split = el('a', 'sk-btn sk-btn--ghost', t.property.split);
+        split.setAttribute('href', `#/split?id=${l.id}`);
+        actions.append(move, commute, split);
       }
       head.append(actions);
 
