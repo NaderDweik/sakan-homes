@@ -29,6 +29,7 @@ export const meta: DemoMeta = {
       'Rent or buy chart shows the year buying becomes cheaper',
       'Viewing checklist rates water, sun and noise for each flat',
       'Sun tool shows which rooms get direct light by direction and season',
+      'Will it fit? drag furniture on each room plan, drawn to scale',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -41,12 +42,13 @@ export const meta: DemoMeta = {
       'رسم تأجير أم شراء يبين السنة التي يصبح فيها الشراء أرخص',
       'قائمة فحص المعاينة تقيّم ضغط المياه والضوء والضجيج لكل شقة',
       'أداة الشمس تبين أي الغرف تصلها أشعة الشمس حسب الجهة والفصل',
+      'هل تتسع؟ اسحب الأثاث على مخطط كل غرفة بالمقياس',
     ],
   },
-  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun'],
+  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit'],
   pages: {
-    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure'],
-    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة'],
+    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure', 'Will it fit'],
+    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة', 'هل تتسع'],
   },
   palette: [
     { name: { en: 'Green-black', ar: 'أخضر أسود' }, hex: '#0f1d19' },
