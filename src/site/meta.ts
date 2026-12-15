@@ -41,6 +41,7 @@ export const meta: DemoMeta = {
       'Share shortlist: send favourite flats by link, family ranks them and sends a vote back',
       'Home hunt recap: a card of your viewings, areas and kept flats for this year or last',
       'Open sessions: live places for the next two weeks, from the site\'s own API',
+      'Session booking with a code in one short form',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -65,6 +66,7 @@ export const meta: DemoMeta = {
       'القائمة المختصرة: أرسل الشقق المفضلة برابط، ويرتّبها أهلك ويرسلون تصويتهم',
       'ملخص بحث السكن: بطاقة بمعايناتك والمناطق التي زرتها والشقق المحفوظة لهذه السنة أو السابقة',
       'جلسات مفتوحة: الأماكن المتبقية مباشرةً لأسبوعين قادمين',
+      'حجز الجلسات بنموذج قصير مع رمز للحجز',
     ],
   },
   views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit', 'moving', 'searches', 'commute', 'split', 'comfort', 'offline', 'privacy', 'lease', 'shortlist', 'recap', 'sessions'],
