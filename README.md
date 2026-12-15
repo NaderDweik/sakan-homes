@@ -2,6 +2,8 @@
 
 Find the apartment that fits your life in Amman, with the numbers worked out first.
 
+**Live demo:** [English](https://naderdweik.github.io/sakan-homes/) · [العربية](https://naderdweik.github.io/sakan-homes/ar/)
+
 > **Concept project.** Sakan Homes is a fictional business, not a real client. This site was designed and built as a portfolio piece by Nibnee.
 
 ![Sakan Homes, English version](screenshots/en.webp)
