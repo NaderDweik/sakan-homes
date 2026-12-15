@@ -28,6 +28,7 @@ export const meta: DemoMeta = {
       'True monthly cost adds service fee, heating, water and commute to rent',
       'Rent or buy chart shows the year buying becomes cheaper',
       'Viewing checklist rates water, sun and noise for each flat',
+      'Sun tool shows which rooms get direct light by direction and season',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -39,12 +40,13 @@ export const meta: DemoMeta = {
       'التكلفة الشهرية الحقيقية تضيف الخدمات والتدفئة والمياه والمواصلات إلى الإيجار',
       'رسم تأجير أم شراء يبين السنة التي يصبح فيها الشراء أرخص',
       'قائمة فحص المعاينة تقيّم ضغط المياه والضوء والضجيج لكل شقة',
+      'أداة الشمس تبين أي الغرف تصلها أشعة الشمس حسب الجهة والفصل',
     ],
   },
-  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist'],
+  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun'],
   pages: {
-    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist'],
-    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص'],
+    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure'],
+    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة'],
   },
   palette: [
     { name: { en: 'Green-black', ar: 'أخضر أسود' }, hex: '#0f1d19' },
