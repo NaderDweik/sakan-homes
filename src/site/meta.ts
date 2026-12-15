@@ -24,6 +24,7 @@ export const meta: DemoMeta = {
       'Floor plans, galleries and amenities per flat',
       'Mortgage and rent affordability calculator',
       'Viewing picker with real free slots',
+      'Area matcher ranks Amman neighbourhoods by your priorities',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -31,12 +32,13 @@ export const meta: DemoMeta = {
       'مخططات وصور وخدمات لكل شقة',
       'حاسبة للقسط وقدرة الإيجار',
       'حجز معاينة مع مواعيد فارغة فعلياً',
+      'مطابقة المنطقة ترتب أحياء عمّان حسب أولوياتك',
     ],
   },
-  views: ['', 'listings', 'property', 'compare', 'calc', 'visit'],
+  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas'],
   pages: {
-    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings'],
-    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات'],
+    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher'],
+    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة'],
   },
   palette: [
     { name: { en: 'Green-black', ar: 'أخضر أسود' }, hex: '#0f1d19' },

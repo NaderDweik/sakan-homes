@@ -1,0 +1,136 @@
+---
+// View #/areas: six priorities in, a ranking of Amman areas out.
+import { areas } from '../../site/content';
+import { strings } from './strings';
+import { FACTORS } from './logic';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const defaults: Record<(typeof FACTORS)[number], number> = { value: 2, quiet: 2, green: 1, lively: 0, walk: 0, family: 1 };
+const data = JSON.stringify({
+  areas: Object.fromEntries(areas.map((a) => [a.id, a.name[lang]])),
+  factors: s.factors,
+  match: s.match,
+  strong: s.strong,
+  homes: s.homes,
+}).split('<').join('\\u003c');
+---
+<section class="sk-view" data-view="areas" aria-labelledby="am-h" data-am={data} hidden>
+  <div class="sk-wrap sk-page-head">
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="am-h" tabindex="-1" data-sk-title>{s.title}</h1>
+    <p class="sk-lede sk-lede--sm">{s.lead}</p>
+  </div>
+
+  <div class="sk-wrap am-page">
+    <form class="sk-card-panel am-form" data-am-form novalidate>
+      <p class="am-form__legend">{s.legend}</p>
+      {FACTORS.map((f) => (
+        <fieldset class="sk-seg am-q">
+          <legend>{s.factors[f]}</legend>
+          {s.levels.map((label, n) => (
+            <label>
+              <input type="radio" name={f} value={n} checked={n === defaults[f]} />
+              <span>{label}</span>
+            </label>
+          ))}
+        </fieldset>
+      ))}
+    </form>
+
+    <div class="sk-card-panel am-out">
+      <h2 class="sk-h3">{s.resultTitle}</h2>
+      <p class="sk-hint" data-am-none hidden>{s.none}</p>
+      <ol class="am-rank" data-am-list aria-live="polite"></ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { matchAreas, readPriorities, type Ranked } from './logic';
+
+  const section = document.querySelector<HTMLElement>('[data-am]');
+  const form = section?.querySelector<HTMLFormElement>('[data-am-form]');
+  const list = section?.querySelector<HTMLOListElement>('[data-am-list]');
+  const none = section?.querySelector<HTMLElement>('[data-am-none]');
+
+  if (section && form && list && none) {
+    const d = JSON.parse(section.dataset.am ?? '{}') as {
+      areas: Record<string, string>;
+      factors: Record<string, string>;
+      match: string;
+      strong: string;
+      homes: string;
+    };
+
+    const item = (r: Ranked): HTMLLIElement => {
+      const li = document.createElement('li');
+      li.className = 'am-rank__item';
+
+      const top = document.createElement('div');
+      top.className = 'am-rank__top';
+      const name = document.createElement('strong');
+      name.textContent = d.areas[r.id] ?? r.id;
+      const pct = document.createElement('span');
+      pct.className = 'am-rank__pct';
+      pct.textContent = d.match.replace('{n}', String(r.score));
+      top.append(name, pct);
+
+      const bar = document.createElement('div');
+      bar.className = 'am-rank__bar';
+      bar.setAttribute('aria-hidden', 'true');
+      const fill = document.createElement('i');
+      fill.style.inlineSize = `${r.score}%`;
+      bar.append(fill);
+
+      li.append(top, bar);
+      if (r.reasons.length) {
+        const why = document.createElement('p');
+        why.className = 'sk-hint';
+        why.textContent = `${d.strong} ${r.reasons.map((f) => d.factors[f]).join(', ')}`;
+        li.append(why);
+      }
+      const link = document.createElement('a');
+      link.className = 'sk-link';
+      link.href = '#/listings';
+      link.textContent = d.homes;
+      li.append(link);
+      return li;
+    };
+
+    const render = () => {
+      const ranked = matchAreas(readPriorities(Object.fromEntries(new FormData(form))));
+      list.replaceChildren(...ranked.map(item));
+      none.hidden = ranked.length > 0;
+    };
+
+    form.addEventListener('change', render);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    render();
+  }
+</script>
+
+<style is:global>
+  .am-page { display: grid; gap: 24px; padding-block: 8px 72px; }
+  .am-form { gap: 22px; margin: 0; }
+  .am-form__legend { margin: 0; font-weight: 700; }
+  .am-q { margin: 0; padding: 0; border: 0; min-width: 0; }
+  .am-out { gap: 16px; }
+  .am-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 2px solid var(--sk-ink); }
+  .am-rank__item { display: grid; gap: 8px; padding: 16px 0; border-bottom: 1px solid var(--sk-line); }
+  .am-rank__item p { margin: 0; }
+  .am-rank__item .sk-link { justify-self: start; }
+  .am-rank__top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+  .am-rank__pct { font-weight: 700; color: var(--sk-brass-deep); }
+  .am-rank__bar { height: 8px; border-radius: 99px; background: var(--sk-line); overflow: hidden; }
+  .am-rank__bar i { display: block; height: 100%; background: var(--sk-ink); border-radius: 99px; transition: inline-size 0.4s var(--sk-ease); }
+  .am-out [hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .am-rank__bar i { transition: none; }
+  }
+  @media (min-width: 900px) {
+    .am-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+    .am-out { position: sticky; top: 110px; }
+  }
+</style>
