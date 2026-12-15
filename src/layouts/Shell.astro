@@ -19,6 +19,19 @@ const icon = `data:image/svg+xml,${encodeURIComponent(mark)}`;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <script is:inline>
+      // Set the evening theme before first paint: a saved choice, else the device setting.
+      (function () {
+        try {
+          var raw = localStorage.getItem('sakan-homes:theme');
+          var saved = raw ? JSON.parse(raw) : null;
+          var dark = saved === 'dark' || (saved !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.dataset.skTheme = dark ? 'dark' : 'light';
+        } catch (e) {
+          document.documentElement.dataset.skTheme = 'light';
+        }
+      })();
+    </script>
     <title>{meta.name[lang]} — {meta.tagline[lang]}</title>
     <meta name="description" content={meta.tagline[lang]} />
     <meta name="theme-color" content={meta.themeColor} />
