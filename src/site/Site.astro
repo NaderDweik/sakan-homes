@@ -6,6 +6,8 @@ import Photo from '../Photo.astro';
 import { photosFor } from '../photo';
 import AreaMatcher from '../features/area-matcher/AreaMatcher.astro';
 import { strings as matcher } from '../features/area-matcher/strings';
+import TrueCost from '../features/true-cost/TrueCost.astro';
+import { strings as trueCost } from '../features/true-cost/strings';
 
 interface Props { lang: 'en' | 'ar'; }
 const { lang } = Astro.props;
@@ -214,6 +216,7 @@ const roomPhotos = Object.fromEntries(
         <p class="sk-kicker">{t.calc.kicker}</p>
         <h1 class="sk-h1" id="sk-h-calc" tabindex="-1" data-sk-title>{t.calc.title}</h1>
         <p class="sk-lede sk-lede--sm">{t.calc.intro}</p>
+        <p class="sk-block--tight"><a class="sk-link" href="#/true-cost">{trueCost[lang].calcLink}</a></p>
       </div>
 
       <div class="sk-wrap sk-calc">
@@ -269,6 +272,9 @@ const roomPhotos = Object.fromEntries(
 
     <!-- ================= AREA MATCHER ================= -->
     <AreaMatcher lang={lang} />
+
+    <!-- ================= TRUE COST ================= -->
+    <TrueCost lang={lang} />
 
     <!-- ================= VISITS ================= -->
     <section class="sk-view" data-view="visit" aria-labelledby="sk-h-visit" hidden>
@@ -365,6 +371,7 @@ const roomPhotos = Object.fromEntries(
         <ul class="sk-foot__links">
           {t.nav.items.map((i) => <li><a href={i.href}>{i.label}</a></li>)}
           <li><a href="#/areas">{matcher[lang].footLink}</a></li>
+          <li><a href="#/true-cost">{trueCost[lang].footLink}</a></li>
         </ul>
       </div>
     </div>
@@ -786,6 +793,14 @@ const roomPhotos = Object.fromEntries(
       if (l.kind === 'buy') {
         const m = mortgage(l.price, DEFAULT_DOWN, DEFAULT_YEARS, DEFAULT_RATE).monthly;
         head.append(el('p', 'sk-note', t.property.monthly(fmtNum(Math.round(m)))));
+      }
+
+      if (l.kind === 'rent') {
+        const tool = el('p', 'sk-note');
+        const toolLink = el('a', 'sk-link', t.property.trueCost);
+        toolLink.setAttribute('href', `#/true-cost?id=${l.id}`);
+        tool.append(toolLink);
+        head.append(tool);
       }
 
       const actions = el('div', 'sk-detail__actions');

@@ -1,0 +1,221 @@
+---
+// View #/true-cost: a rental's advertised rent plus the bills and commute it leaves out.
+import { areas } from '../../site/content';
+import { strings } from './strings';
+import { rentals, estimates, MODES } from './logic';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const homes = rentals();
+const first = homes[0];
+const firstEst = estimates(first);
+const data = JSON.stringify({
+  homes: Object.fromEntries(homes.map((l) => [l.id, { rent: l.price, ...estimates(l) }])),
+  rows: s.rows,
+  extra: s.extra,
+  fareTrip: s.fareTrip,
+  farePass: s.farePass,
+  invalid: s.invalid,
+  unit: lang === 'ar' ? 'د.أ' : 'JOD',
+}).split('<').join('\\u003c');
+const areaName = (id: string) => areas.find((a) => a.id === id)?.name[lang] ?? id;
+// Which commute modes each field belongs to. Hidden fields are skipped by the form and the logic.
+const modesFor = { km: 'car', days: 'car taxi', fare: 'taxi bus' };
+---
+<section class="sk-view" data-view="true-cost" aria-labelledby="tc-h" data-tc={data} hidden>
+  <div class="sk-wrap sk-page-head">
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="tc-h" tabindex="-1" data-sk-title>{s.title}</h1>
+    <p class="sk-lede sk-lede--sm">{s.lead}</p>
+  </div>
+
+  <div class="sk-wrap tc-page">
+    <form class="sk-card-panel tc-form" data-tc-form novalidate>
+      <div class="sk-field">
+        <label for="tc-home">{s.home}</label>
+        <select id="tc-home" name="home">
+          {homes.map((l) => (
+            <option value={l.id}>{l.title[lang]} · {areaName(l.area)}</option>
+          ))}
+        </select>
+      </div>
+
+      <div class="sk-field-grid">
+        <div class="sk-field">
+          <label for="tc-people">{s.people}</label>
+          <input id="tc-people" name="people" type="text" inputmode="numeric" value="2" aria-describedby="tc-err-people" />
+          <p class="sk-err" id="tc-err-people" data-tc-err="people"></p>
+        </div>
+        <div class="sk-field tc-field" data-tc-field data-modes={modesFor.days}>
+          <label for="tc-days">{s.days}</label>
+          <input id="tc-days" name="days" type="text" inputmode="numeric" value="5" aria-describedby="tc-err-days" />
+          <p class="sk-err" id="tc-err-days" data-tc-err="days"></p>
+        </div>
+      </div>
+
+      <div class="sk-field-grid">
+        <div class="sk-field">
+          <label for="tc-fee">{s.fee}</label>
+          <input id="tc-fee" name="fee" type="text" inputmode="decimal" value={String(firstEst.fee)} aria-describedby="tc-hint-fee tc-err-fee" />
+          <p class="sk-hint" id="tc-hint-fee">{s.feeHint}</p>
+          <p class="sk-err" id="tc-err-fee" data-tc-err="fee"></p>
+        </div>
+        <div class="sk-field">
+          <label for="tc-heating">{s.heating}</label>
+          <input id="tc-heating" name="heating" type="text" inputmode="decimal" value={String(firstEst.heating)} aria-describedby="tc-hint-heating tc-err-heating" />
+          <p class="sk-hint" id="tc-hint-heating">{s.heatingHint}</p>
+          <p class="sk-err" id="tc-err-heating" data-tc-err="heating"></p>
+        </div>
+      </div>
+
+      <fieldset class="sk-seg">
+        <legend>{s.mode}</legend>
+        {MODES.map((m, i) => (
+          <label>
+            <input type="radio" name="mode" value={m} checked={i === 0} />
+            <span>{s.modes[m]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p class="sk-err" data-tc-err="mode"></p>
+
+      <div class="sk-field tc-field" data-tc-field data-modes={modesFor.km}>
+        <label for="tc-km">{s.km}</label>
+        <input id="tc-km" name="km" type="text" inputmode="decimal" value="12" aria-describedby="tc-err-km" />
+        <p class="sk-err" id="tc-err-km" data-tc-err="km"></p>
+      </div>
+
+      <div class="sk-field tc-field" data-tc-field data-modes={modesFor.fare}>
+        <label for="tc-fare" data-tc-fare-label>{s.farePass}</label>
+        <input id="tc-fare" name="fare" type="text" inputmode="decimal" value="30" aria-describedby="tc-err-fare" />
+        <p class="sk-err" id="tc-err-fare" data-tc-err="fare"></p>
+      </div>
+    </form>
+
+    <div class="sk-card-panel tc-out" aria-live="polite">
+      <h2 class="sk-h3">{s.outTitle}</h2>
+      <dl class="sk-out__list" data-tc-list></dl>
+      <p class="sk-hint" data-tc-extra></p>
+      <p class="sk-hint">{s.waterNote}</p>
+      <p class="sk-hint" data-tc-car-note hidden>{s.carNote}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { validate, trueCost, type CommuteMode } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-tc]');
+  const form = root?.querySelector<HTMLFormElement>('[data-tc-form]');
+  const list = root?.querySelector<HTMLElement>('[data-tc-list]');
+  const extra = root?.querySelector<HTMLElement>('[data-tc-extra]');
+  const carNote = root?.querySelector<HTMLElement>('[data-tc-car-note]');
+
+  if (root && form && list && extra && carNote) {
+    const d = JSON.parse(root.dataset.tc ?? '{}') as {
+      homes: Record<string, { rent: number; fee: number; heating: number }>;
+      rows: Record<'rent' | 'fee' | 'heating' | 'water' | 'commute' | 'total', string>;
+      extra: string;
+      fareTrip: string;
+      farePass: string;
+      invalid: string;
+      unit: string;
+    };
+    const money = (n: number) => `${n.toLocaleString('en-US')} ${d.unit}`;
+    const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement | null;
+    const selectedMode = () => (form.querySelector<HTMLInputElement>('input[name="mode"]:checked')?.value ?? 'car') as CommuteMode;
+
+    const fill = () => {
+      const home = d.homes[(form.elements.namedItem('home') as HTMLSelectElement).value];
+      if (!home) return;
+      (field('fee') as HTMLInputElement).value = String(home.fee);
+      (field('heating') as HTMLInputElement).value = String(home.heating);
+    };
+
+    const showModes = () => {
+      const mode = selectedMode();
+      form.querySelectorAll<HTMLElement>('[data-tc-field]').forEach((el) => {
+        const on = (el.getAttribute('data-modes') ?? '').split(' ').includes(mode);
+        el.hidden = !on;
+      });
+      const label = form.querySelector<HTMLElement>('[data-tc-fare-label]');
+      if (label) label.textContent = mode === 'taxi' ? d.fareTrip : d.farePass;
+      carNote.hidden = mode !== 'car';
+    };
+
+    const row = (label: string, value: string, lead = false) => {
+      const div = document.createElement('div');
+      if (lead) div.className = 'sk-out__lead';
+      const dt = document.createElement('dt');
+      dt.textContent = label;
+      const dd = document.createElement('dd');
+      dd.textContent = value;
+      div.append(dt, dd);
+      return div;
+    };
+
+    const render = () => {
+      const home = d.homes[(form.elements.namedItem('home') as HTMLSelectElement).value];
+      const raw = Object.fromEntries(new FormData(form));
+      const v = validate(raw);
+      form.querySelectorAll<HTMLElement>('[data-tc-err]').forEach((p) => {
+        const key = p.dataset.tcErr ?? '';
+        const bad = !!v.errors[key as keyof typeof v.errors];
+        p.textContent = bad ? d.invalid : '';
+        const input = key === 'mode' ? null : field(key);
+        if (input) input.setAttribute('aria-invalid', String(bad));
+      });
+      list.replaceChildren();
+      extra.textContent = '';
+      if (!home || !v.ok || !v.values) return;
+      const b = trueCost(home.rent, v.values);
+      list.append(
+        row(d.rows.rent, money(b.rent)),
+        row(d.rows.fee, money(b.fee)),
+        row(d.rows.heating, money(b.heating)),
+        row(d.rows.water, money(b.water)),
+        row(d.rows.commute, money(b.commute)),
+        row(d.rows.total, money(b.total), true),
+      );
+      extra.textContent = d.extra.replace('{n}', b.extra.toLocaleString('en-US')).replace('{p}', String(b.extraPct));
+    };
+
+    form.addEventListener('change', (e) => {
+      if ((e.target as HTMLElement).getAttribute('name') === 'home') fill();
+      showModes();
+      render();
+    });
+    form.addEventListener('input', render);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    // A property page links here with ?id=<flat> so the rental is already chosen.
+    const homeSelect = form.elements.namedItem('home') as HTMLSelectElement;
+    const applyHash = () => {
+      if (!window.location.hash.startsWith('#/true-cost')) return;
+      const want = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('id');
+      if (want && d.homes[want]) {
+        homeSelect.value = want;
+        fill();
+        render();
+      }
+    };
+    window.addEventListener('hashchange', applyHash);
+    showModes();
+    render();
+    applyHash();
+  }
+</script>
+
+<style is:global>
+  .tc-page { display: grid; gap: 24px; padding-block: 8px 72px; }
+  .tc-form { gap: 18px; margin: 0; }
+  .tc-form .sk-seg { margin: 0; }
+  .tc-form [hidden] { display: none; }
+  .tc-out { gap: 14px; align-content: start; }
+  .tc-out p { margin: 0; }
+  .tc-out [hidden] { display: none; }
+  @media (min-width: 900px) {
+    .tc-page { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: start; }
+    .tc-out { position: sticky; top: 110px; }
+  }
+</style>
