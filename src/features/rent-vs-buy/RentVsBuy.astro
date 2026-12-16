@@ -1,0 +1,315 @@
+---
+// View #/rent-buy: net cost of renting against buying, year by year, with a break-even chart.
+import { strings } from './strings';
+import { listings } from '../../site/content';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const data = JSON.stringify({
+  headingBreak: s.headingBreak,
+  headingNever: s.headingNever,
+  headingNow: s.headingNow,
+  atYear: s.atYear,
+  invalid: s.invalid,
+  endBuy: s.endBuy,
+  endRent: s.endRent,
+  chartLabel: s.chartLabel,
+  legendBuy: s.legendBuy,
+  legendRent: s.legendRent,
+  unit: lang === 'ar' ? 'د.أ' : 'JOD',
+  prices: Object.fromEntries(listings.filter((l) => l.kind === 'buy').map((l) => [l.id, l.price])),
+}).split('<').join('\\u003c');
+// name must match a key of RANGES in logic.ts
+const buyFields = [
+  { name: 'price', label: s.price, value: '120000', mode: 'numeric' as const },
+  { name: 'downPct', label: s.down, value: '20', mode: 'decimal' as const },
+  { name: 'rate', label: s.rate, value: '7.9', mode: 'decimal' as const },
+  { name: 'term', label: s.term, value: '25', mode: 'numeric' as const },
+  { name: 'closingPct', label: s.closing, value: '4', mode: 'decimal' as const },
+  { name: 'upkeepPct', label: s.upkeep, value: '1', mode: 'decimal' as const },
+  { name: 'sellPct', label: s.sell, value: '3', mode: 'decimal' as const },
+  { name: 'appreciation', label: s.appreciation, value: '3', mode: 'decimal' as const },
+];
+const rentFields = [
+  { name: 'rent', label: s.rent, value: '600', mode: 'numeric' as const },
+  { name: 'rentGrowth', label: s.rentGrowth, value: '3', mode: 'decimal' as const },
+  { name: 'returnPct', label: s.returnPct, value: '5', mode: 'decimal' as const },
+];
+const groups = [
+  { title: s.buyGroup, fields: buyFields },
+  { title: s.rentGroup, fields: rentFields },
+];
+const tableYears = [5, 10, 15, 20, 25, 30];
+---
+<section class="sk-view" data-view="rent-buy" aria-labelledby="rb-h" data-rb={data} hidden>
+  <div class="sk-wrap sk-page-head">
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="rb-h" tabindex="-1" data-sk-title>{s.title}</h1>
+    <p class="sk-lede sk-lede--sm">{s.lead}</p>
+  </div>
+
+  <div class="sk-wrap rb-page">
+    <form class="sk-card-panel rb-form" data-rb-form novalidate>
+      {groups.map((g) => (
+        <fieldset class="rb-group">
+          <legend class="sk-h3">{g.title}</legend>
+          <div class="sk-field-grid">
+            {g.fields.map((f) => (
+              <div class="sk-field">
+                <label for={`rb-${f.name}`}>{f.label}</label>
+                <input id={`rb-${f.name}`} name={f.name} type="text" inputmode={f.mode} value={f.value} aria-describedby={`rb-err-${f.name}`} />
+                <p class="sk-err" id={`rb-err-${f.name}`} data-rb-err={f.name}></p>
+              </div>
+            ))}
+          </div>
+        </fieldset>
+      ))}
+    </form>
+
+    <div class="sk-card-panel rb-out">
+      <h2 class="sk-h3" data-rb-head aria-live="polite"></h2>
+      <p class="rb-out__at" data-rb-at aria-live="polite"></p>
+
+      <div class="rb-chart" data-rb-chart></div>
+
+      <div class="rb-legend" aria-hidden="true">
+        <span class="rb-legend__item rb-legend__item--buy">{s.legendBuy}</span>
+        <span class="rb-legend__item rb-legend__item--rent">{s.legendRent}</span>
+      </div>
+
+      <div class="sk-field">
+        <label for="rb-year">{s.yearLabel}</label>
+        <input id="rb-year" type="range" min="1" max="30" step="1" value="10" data-rb-year />
+      </div>
+
+      <details class="rb-table">
+        <summary>{s.tableTitle}</summary>
+        <table>
+          <thead>
+            <tr><th scope="col">{s.tableYear}</th><th scope="col">{s.tableRent}</th><th scope="col">{s.tableBuy}</th></tr>
+          </thead>
+          <tbody data-rb-table>
+            {tableYears.map((y) => (
+              <tr data-year={y}><th scope="row">{y}</th><td data-col="rent"></td><td data-col="buy"></td></tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
+      <p class="sk-hint">{s.note}</p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { series, breakEven, validate, MAX_YEARS, type RvbPoint } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-rb]');
+  const form = root?.querySelector<HTMLFormElement>('[data-rb-form]');
+  const chart = root?.querySelector<HTMLElement>('[data-rb-chart]');
+  const head = root?.querySelector<HTMLElement>('[data-rb-head]');
+  const at = root?.querySelector<HTMLElement>('[data-rb-at]');
+  const slider = root?.querySelector<HTMLInputElement>('[data-rb-year]');
+  const tableBody = root?.querySelector<HTMLElement>('[data-rb-table]');
+
+  if (root && form && chart && head && at && slider && tableBody) {
+    const d = JSON.parse(root.dataset.rb ?? '{}') as {
+      headingBreak: string; headingNever: string; headingNow: string; atYear: string; invalid: string;
+      endBuy: string; endRent: string; chartLabel: string; unit: string; prices: Record<string, number>;
+    };
+    const SVG = 'http://www.w3.org/2000/svg';
+    // The chart is drawn at the width it is shown at, so its text stays readable on a phone.
+    let W = 480, H = 320;
+    const ml = 62, mr = 66, mt = 16, mb = 40;
+    let pw = W - ml - mr, ph = H - mt - mb;
+    // Colours come from CSS variables, so the chart follows the evening theme.
+    const RENT = 'var(--rb-rent)', BUY = 'var(--rb-buy)', INK = 'var(--sk-ink)', MUTED = 'var(--sk-muted)', GRID = 'var(--sk-line)', DOT = 'var(--sk-white)';
+    const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+    const fill = (t: string, vars: Record<string, string | number>) =>
+      Object.entries(vars).reduce((acc, [k, v]) => acc.replace(`{${k}}`, String(v)), t);
+
+    const el = (name: string, attrs: Record<string, string | number>, text?: string): SVGElement => {
+      const node = document.createElementNS(SVG, name);
+      for (const [k, v] of Object.entries(attrs)) {
+        if (k === 'fill' || k === 'stroke') node.style.setProperty(k, String(v));
+        else node.setAttribute(k, String(v));
+      }
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+
+    // A tidy tick step so the axis has about four or five labels.
+    const niceStep = (raw: number) => {
+      if (!(raw > 0)) return 1;
+      const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+      return [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? raw;
+    };
+
+    let points: RvbPoint[] = [];
+    let be: number | null = null;
+    let lo = 0, hi = 1, step = 1;
+
+    const x = (year: number) => ml + ((year - 1) / (MAX_YEARS - 1)) * pw;
+    const y = (v: number) => mt + (1 - (v - lo) / (hi - lo)) * ph;
+
+    const drawStatic = () => {
+      chart.replaceChildren();
+      W = Math.min(640, Math.max(300, Math.round(chart.clientWidth || 480)));
+      H = Math.round(W * 0.64);
+      pw = W - ml - mr;
+      ph = H - mt - mb;
+      const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': d.chartLabel, class: 'rb-svg' }) as SVGSVGElement;
+      for (let t = lo; t <= hi + step / 2; t += step) {
+        svg.append(el('line', { x1: ml, x2: W - mr, y1: y(t), y2: y(t), stroke: GRID, 'stroke-width': 1 }));
+        svg.append(el('text', { x: ml - 8, y: y(t) + 5, 'text-anchor': 'end', fill: MUTED, 'font-size': 14 }, fmt(t)));
+      }
+      svg.append(el('text', { x: ml, y: mt - 4, fill: MUTED, 'font-size': 13 }, d.unit));
+      for (const yr of [1, 5, 10, 15, 20, 25, 30]) {
+        svg.append(el('text', { x: x(yr), y: H - mb + 20, 'text-anchor': 'middle', fill: MUTED, 'font-size': 14 }, String(yr)));
+      }
+      const path = (key: 'rent' | 'buy') =>
+        'M' + points.map((p) => `${x(p.year).toFixed(1)},${y(p[key]).toFixed(1)}`).join('L');
+      if (be !== null) {
+        svg.append(el('line', { x1: x(be), x2: x(be), y1: mt, y2: H - mb, stroke: INK, 'stroke-width': 1.5, 'stroke-dasharray': '2 4' }));
+        svg.append(el('text', { x: x(be) + 6, y: mt + 14, fill: INK, 'font-size': 14, 'font-weight': 700 }, `${be}`));
+      }
+      svg.append(el('path', { d: path('rent'), fill: 'none', stroke: RENT, 'stroke-width': 2.75, 'stroke-linejoin': 'round', 'stroke-dasharray': '8 5' }));
+      svg.append(el('path', { d: path('buy'), fill: 'none', stroke: BUY, 'stroke-width': 2.75, 'stroke-linejoin': 'round' }));
+
+      // Direct end labels, nudged apart when the two lines finish close together.
+      const last = points[points.length - 1];
+      let ey = [{ k: 'buy', label: d.endBuy, y: y(last.buy) }, { k: 'rent', label: d.endRent, y: y(last.rent) }].sort((a, b) => a.y - b.y);
+      if (ey[1].y - ey[0].y < 18) { ey[0].y -= 9; ey[1].y += 9; }
+      for (const e of ey) {
+        svg.append(el('text', { x: W - mr + 8, y: e.y + 5, fill: INK, 'font-size': 14 }, e.label));
+      }
+
+      // Selected year marker, drawn over the lines and updated on hover or slide.
+      svg.append(el('line', { id: 'rb-cursor', x1: 0, x2: 0, y1: mt, y2: H - mb, stroke: MUTED, 'stroke-width': 1 }));
+      svg.append(el('circle', { id: 'rb-dot-rent', r: 5, fill: DOT, stroke: RENT, 'stroke-width': 2.5 }));
+      svg.append(el('circle', { id: 'rb-dot-buy', r: 5, fill: DOT, stroke: BUY, 'stroke-width': 2.5 }));
+      // Transparent overlay catches the pointer across the plot.
+      const hit = el('rect', { x: ml, y: mt, width: pw, height: ph, fill: 'transparent' });
+      hit.addEventListener('pointermove', (e) => {
+        const box = (svg as unknown as SVGSVGElement).getBoundingClientRect();
+        const vx = ((e as PointerEvent).clientX - box.left) / box.width * W;
+        const year = Math.round(((vx - ml) / pw) * (MAX_YEARS - 1)) + 1;
+        select(Math.min(MAX_YEARS, Math.max(1, year)));
+      });
+      svg.append(hit);
+      chart.append(svg);
+    };
+
+    let current = 10;
+    const select = (year: number) => {
+      current = year;
+      slider.value = String(year);
+      const p = points[year - 1];
+      if (!p) return;
+      const svg = chart.querySelector('svg');
+      if (!svg) return;
+      svg.querySelector('#rb-cursor')?.setAttribute('x1', String(x(year)));
+      svg.querySelector('#rb-cursor')?.setAttribute('x2', String(x(year)));
+      svg.querySelector('#rb-dot-rent')?.setAttribute('cx', String(x(year)));
+      svg.querySelector('#rb-dot-rent')?.setAttribute('cy', String(y(p.rent)));
+      svg.querySelector('#rb-dot-buy')?.setAttribute('cx', String(x(year)));
+      svg.querySelector('#rb-dot-buy')?.setAttribute('cy', String(y(p.buy)));
+      at.textContent = fill(d.atYear, { y: year, rent: fmt(p.rent), buy: fmt(p.buy) });
+    };
+
+    const renderTable = () => {
+      for (const tr of tableBody.querySelectorAll<HTMLTableRowElement>('tr[data-year]')) {
+        const p = points[Number(tr.dataset.year) - 1];
+        if (!p) continue;
+        tr.querySelector<HTMLElement>('[data-col="rent"]')!.textContent = fmt(p.rent);
+        tr.querySelector<HTMLElement>('[data-col="buy"]')!.textContent = fmt(p.buy);
+      }
+    };
+
+    const render = () => {
+      const v = validate(Object.fromEntries(new FormData(form)));
+      form.querySelectorAll<HTMLElement>('[data-rb-err]').forEach((p) => {
+        const key = p.dataset.rbErr ?? '';
+        const bad = !!v.errors[key as keyof typeof v.errors];
+        p.textContent = bad ? d.invalid : '';
+        form.querySelector<HTMLInputElement>(`input[name="${key}"]`)?.setAttribute('aria-invalid', String(bad));
+      });
+      if (!v.ok || !v.values) {
+        head.textContent = '';
+        at.textContent = '';
+        chart.replaceChildren();
+        return;
+      }
+      points = series(v.values);
+      be = breakEven(points);
+      const vals = points.flatMap((p) => [p.rent, p.buy]);
+      lo = Math.min(0, ...vals);
+      hi = Math.max(...vals);
+      step = niceStep((hi - lo) / 4);
+      lo = Math.floor(lo / step) * step;
+      hi = Math.ceil(hi / step) * step;
+      if (hi === lo) hi = lo + step;
+      head.textContent = be === null ? fill(d.headingNever, { y: MAX_YEARS }) : be === 1 ? d.headingNow : fill(d.headingBreak, { y: be });
+      drawStatic();
+      renderTable();
+      select(current);
+    };
+
+    slider.addEventListener('input', () => select(Number(slider.value)));
+    form.addEventListener('input', render);
+    // Redraw when the chart changes width: first shown, or the window resized.
+    let drawnAt = 0;
+    new ResizeObserver(() => {
+      const w = Math.round(chart.clientWidth);
+      if (w > 0 && w !== drawnAt && points.length) {
+        drawnAt = w;
+        drawStatic();
+        select(current);
+      }
+    }).observe(chart);
+
+    // A property page links here with ?id=<flat for sale> to start from its price.
+    const applyHash = () => {
+      if (!window.location.hash.startsWith('#/rent-buy')) return;
+      const want = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('id');
+      const price = want ? d.prices[want] : undefined;
+      const input = form.querySelector<HTMLInputElement>('input[name="price"]');
+      if (price && input) {
+        input.value = String(price);
+        render();
+      }
+    };
+    window.addEventListener('hashchange', applyHash);
+    form.addEventListener('submit', (e) => e.preventDefault());
+    render();
+    applyHash();
+  }
+</script>
+
+<style is:global>
+  .rb-page { --rb-rent: #a4621c; --rb-buy: #1d5e96; display: grid; gap: 24px; padding-block: 8px 72px; }
+  .rb-form { gap: 26px; margin: 0; }
+  .rb-group { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 14px; }
+  .rb-group legend { padding: 0; margin-bottom: 4px; }
+  .rb-out { gap: 16px; align-content: start; }
+  .rb-out p { margin: 0; }
+  .rb-out__at { font-weight: 600; color: var(--sk-muted); }
+  .rb-chart { width: 100%; }
+  .rb-svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .rb-svg text { font-family: 'Karla', 'Helvetica Neue', Arial, sans-serif; }
+  .sk[lang='ar'] .rb-svg text { font-family: 'Mada', 'Karla', sans-serif; }
+  .rb-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 14px; font-weight: 600; }
+  .rb-legend__item { display: inline-flex; align-items: center; gap: 8px; }
+  .rb-legend__item::before { content: ''; width: 22px; height: 0; border-top: 3px solid; }
+  html[data-sk-theme='dark'] .rb-page { --rb-rent: #e8a862; --rb-buy: #7ab6ea; }
+  .rb-legend__item--buy::before { border-color: var(--rb-buy); }
+  .rb-legend__item--rent::before { border-color: var(--rb-rent); border-top-style: dashed; }
+  .rb-table summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+  .rb-table table { width: 100%; border-collapse: collapse; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .rb-table th, .rb-table td { text-align: start; padding: 8px 6px; border-bottom: 1px solid var(--sk-line); }
+  .rb-table td, .rb-table thead th:not(:first-child) { text-align: end; }
+  @media (min-width: 900px) {
+    .rb-page { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+    .rb-out { position: sticky; top: 110px; }
+  }
+</style>
