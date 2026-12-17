@@ -1,0 +1,53 @@
+---
+// Header button that switches between the day and evening palettes. The first paint is set by an inline script in Shell.astro.
+import { strings } from './strings';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+---
+<button class="sk-theme" type="button" aria-pressed="false" data-theme-toggle data-on={s.on} data-off={s.off} title={s.label}>
+  <svg class="sk-theme__ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+  </svg>
+  <span class="sk-sr" data-theme-label>{s.label}</span>
+</button>
+
+<script>
+  import { loadKey, saveKey } from '../../site/logic';
+  import { cleanTheme, nextTheme, resolveTheme, type Theme } from './logic';
+
+  const btn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  const label = btn?.querySelector<HTMLElement>('[data-theme-label]');
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+  if (btn && label) {
+    const apply = (t: Theme) => {
+      document.documentElement.dataset.skTheme = t;
+      btn.setAttribute('aria-pressed', String(t === 'dark'));
+      label.textContent = t === 'dark' ? btn.dataset.on ?? '' : btn.dataset.off ?? '';
+    };
+    const current = (): Theme => (document.documentElement.dataset.skTheme === 'dark' ? 'dark' : 'light');
+
+    apply(resolveTheme(loadKey<unknown>('theme', null), media.matches));
+
+    btn.addEventListener('click', () => {
+      const t = nextTheme(current());
+      apply(t);
+      saveKey('theme', t);
+    });
+
+    // Without a saved choice, follow the device when its setting changes while the page is open.
+    media.addEventListener('change', () => {
+      if (cleanTheme(loadKey<unknown>('theme', null)) === null) apply(media.matches ? 'dark' : 'light');
+    });
+  }
+</script>
+
+<style is:global>
+  .sk-theme { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border: 1px solid var(--sk-line); background: var(--sk-white); border-radius: 4px; color: var(--sk-ink); cursor: pointer; transition: background-color 0.2s, color 0.2s; }
+  .sk-theme[aria-pressed='true'] { background: var(--sk-ink); color: var(--sk-paper); }
+  .sk-theme:focus-visible { outline: 3px solid var(--sk-brass); outline-offset: 2px; }
+  .sk-theme__ico { width: 22px; height: 22px; }
+  @media (prefers-reduced-motion: reduce) { .sk-theme { transition: none; } }
+</style>
