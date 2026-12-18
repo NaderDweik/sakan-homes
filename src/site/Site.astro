@@ -10,6 +10,8 @@ import TrueCost from '../features/true-cost/TrueCost.astro';
 import { strings as trueCost } from '../features/true-cost/strings';
 import RentVsBuy from '../features/rent-vs-buy/RentVsBuy.astro';
 import ThemeToggle from '../features/evening-theme/ThemeToggle.astro';
+import ViewingChecklist from '../features/viewing-checklist/ViewingChecklist.astro';
+import { strings as checklist } from '../features/viewing-checklist/strings';
 import { strings as rentBuy } from '../features/rent-vs-buy/strings';
 
 interface Props { lang: 'en' | 'ar'; }
@@ -284,6 +286,9 @@ const roomPhotos = Object.fromEntries(
     <!-- ================= RENT OR BUY ================= -->
     <RentVsBuy lang={lang} />
 
+    <!-- ================= VIEWING CHECKLIST ================= -->
+    <ViewingChecklist lang={lang} />
+
     <!-- ================= VISITS ================= -->
     <section class="sk-view" data-view="visit" aria-labelledby="sk-h-visit" hidden>
       <div class="sk-wrap sk-page-head">
@@ -381,6 +386,7 @@ const roomPhotos = Object.fromEntries(
           <li><a href="#/areas">{matcher[lang].footLink}</a></li>
           <li><a href="#/true-cost">{trueCost[lang].footLink}</a></li>
           <li><a href="#/rent-buy">{rentBuy[lang].footLink}</a></li>
+          <li><a href="#/checklist">{checklist[lang].footLink}</a></li>
         </ul>
       </div>
     </div>
@@ -833,7 +839,9 @@ const roomPhotos = Object.fromEntries(
       cmpBtn.dataset.skCompare = l.id;
       const book = el('a', 'sk-btn sk-btn--brass', t.property.book);
       book.setAttribute('href', `#/visit?id=${l.id}`);
-      actions.append(saveBtn, cmpBtn, book);
+      const check = el('a', 'sk-btn sk-btn--ghost', t.property.checklist);
+      check.setAttribute('href', `#/checklist?id=${l.id}`);
+      actions.append(saveBtn, cmpBtn, book, check);
       head.append(actions);
 
       const gallery = el('div', 'sk-gallery');
