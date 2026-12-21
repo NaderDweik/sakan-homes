@@ -1,0 +1,535 @@
+---
+// View #/fit: will the furniture fit in a room of a flat? Pieces are drawn to scale, can be dragged or moved with the keys, and are checked against the walls and each other.
+import { listings, areas } from '../../site/content';
+import { strings } from './strings';
+import { PRESETS, approxRooms, MIN_SIDE, MAX_SIDE, MAX_PIECES, STEP } from './logic';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const areaName = (id: string) => areas.find((a) => a.id === id)?.name[lang] ?? id;
+const flats = listings.map((l) => ({
+  id: l.id,
+  title: `${l.title[lang]} · ${areaName(l.area)}`,
+  rooms: approxRooms(l.sqm, l.beds),
+}));
+const data = JSON.stringify({
+  s,
+  flats,
+  presets: PRESETS,
+  limits: { min: MIN_SIDE, max: MAX_SIDE, step: STEP, maxPieces: MAX_PIECES },
+  storeKey: 'fit',
+}).split('<').join('\\u003c');
+---
+<section class="sk-view" data-view="fit" aria-labelledby="fit-h" data-fit={data} hidden>
+  <div class="sk-wrap sk-page-head">
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="fit-h" tabindex="-1" data-sk-title>{s.title}</h1>
+    <p class="sk-lede sk-lede--sm">{s.lead}</p>
+  </div>
+
+  <div class="sk-wrap fit-page">
+    <div class="sk-card-panel fit-setup">
+      <div class="sk-field">
+        <label for="fit-flat">{s.flat}</label>
+        <select id="fit-flat" data-fit-flat>
+          {listings.map((l) => (
+            <option value={l.id}>{l.title[lang]} · {areaName(l.area)}</option>
+          ))}
+        </select>
+      </div>
+      <div class="sk-field">
+        <label for="fit-room">{s.room}</label>
+        <select id="fit-room" data-fit-room></select>
+      </div>
+      <div class="fit-dims">
+        <div class="sk-field">
+          <label for="fit-w">{s.width}</label>
+          <input id="fit-w" type="text" inputmode="numeric" aria-describedby="fit-hint fit-err-w" data-fit-w />
+          <p class="sk-err" id="fit-err-w" data-fit-err="w"></p>
+        </div>
+        <div class="sk-field">
+          <label for="fit-l">{s.length}</label>
+          <input id="fit-l" type="text" inputmode="numeric" aria-describedby="fit-hint fit-err-l" data-fit-l />
+          <p class="sk-err" id="fit-err-l" data-fit-err="l"></p>
+        </div>
+      </div>
+      <p class="sk-hint" id="fit-hint">{s.sizeHint}</p>
+      <p class="sk-hint">{s.estimate}</p>
+    </div>
+
+    <div class="fit-main">
+      <figure class="fit-plan" dir="ltr">
+        <div data-fit-plan></div>
+        <figcaption class="sk-hint">{s.planHint}</figcaption>
+      </figure>
+      <p class="fit-summary" aria-live="polite" data-fit-summary></p>
+      <p class="sk-hint" data-fit-saved aria-live="polite"></p>
+    </div>
+
+    <div class="sk-card-panel fit-pieces">
+      <div class="sk-field">
+        <label for="fit-preset">{s.addPiece}</label>
+        <div class="fit-add">
+          <select id="fit-preset" data-fit-preset>
+            {PRESETS.map((p) => (
+              <option value={p.id}>{s.pieceNames[p.id as keyof typeof s.pieceNames]}</option>
+            ))}
+          </select>
+          <button type="button" class="sk-btn sk-btn--ghost" data-fit-add>{s.addButton}</button>
+        </div>
+        <p class="sk-err" id="fit-err-add" data-fit-err="add"></p>
+      </div>
+      <h2 class="sk-h3">{s.piecesTitle}</h2>
+      <p class="sk-hint" data-fit-none>{s.noPieces}</p>
+      <ol class="fit-list" data-fit-list></ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { loadKey, saveKey } from '../../site/logic';
+  import {
+    approxRooms,
+    checkLayout,
+    clampPosition,
+    cleanStore,
+    footprint,
+    freeFloorPercent,
+    freeSpot,
+    newPieceId,
+    parseCm,
+    type FitStore,
+    type Piece,
+    type Preset,
+    type RoomKey,
+    type RoomSize,
+    type Status,
+  } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-fit]');
+  const plan = root?.querySelector<HTMLElement>('[data-fit-plan]');
+  const roomSel = root?.querySelector<HTMLSelectElement>('[data-fit-room]');
+  const flatSel = root?.querySelector<HTMLSelectElement>('[data-fit-flat]');
+  const wIn = root?.querySelector<HTMLInputElement>('[data-fit-w]');
+  const lIn = root?.querySelector<HTMLInputElement>('[data-fit-l]');
+  const presetSel = root?.querySelector<HTMLSelectElement>('[data-fit-preset]');
+  const addBtn = root?.querySelector<HTMLButtonElement>('[data-fit-add]');
+  const summary = root?.querySelector<HTMLElement>('[data-fit-summary]');
+  const savedEl = root?.querySelector<HTMLElement>('[data-fit-saved]');
+  const list = root?.querySelector<HTMLElement>('[data-fit-list]');
+  const none = root?.querySelector<HTMLElement>('[data-fit-none]');
+
+  if (root && plan && roomSel && flatSel && wIn && lIn && presetSel && addBtn && summary && savedEl && list && none) {
+    const d = JSON.parse(root.dataset.fit ?? '{}') as {
+      s: Record<string, any>;
+      flats: { id: string; title: string; rooms: RoomSize[] }[];
+      presets: Preset[];
+      limits: { min: number; max: number; step: number; maxPieces: number };
+      storeKey: string;
+    };
+    const t = d.s;
+    const NS = 'http://www.w3.org/2000/svg';
+    const ids = d.flats.map((f) => f.id);
+    let store: FitStore = cleanStore(loadKey<unknown>(d.storeKey, {}), ids);
+    let flat = d.flats[0];
+    let roomKey: RoomKey = flat.rooms[0].key;
+    let room = { w: flat.rooms[0].w, l: flat.rooms[0].l };
+    let pieces: Piece[] = [];
+    let selected: string | null = null;
+
+    const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+    const svgEl = (tag: string, attrs: Record<string, string | number>, cls?: string, text?: string) => {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      if (cls) n.setAttribute('class', cls);
+      if (text !== undefined) n.textContent = text;
+      return n;
+    };
+    const pieceName = (preset: string) => t.pieceNames[preset] ?? preset;
+    const roomName = (key: RoomKey) => t.rooms[key] ?? key;
+    const cmText = (n: number) => String(n);
+
+    const showErr = (id: string, input: HTMLElement | null, msg: string) => {
+      const err = root.querySelector<HTMLElement>(`[data-fit-err="${id}"]`);
+      if (err) err.textContent = msg;
+      input?.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    };
+    const errText = (code: string, min: number, max: number) =>
+      code === 'required' ? t.errRequired : code === 'number' ? t.errNumber : fill(t.errRange, { min, max });
+
+    /* ---------- saving ---------- */
+    const persist = () => {
+      store = { ...store, [flat.id]: { ...(store[flat.id] ?? {}), [roomKey]: { w: room.w, l: room.l, items: pieces } } };
+      savedEl.textContent = saveKey(d.storeKey, store) ? t.saved : '';
+    };
+
+    /* ---------- the plan ---------- */
+    const statusText = (status: Status, clashes: string[]) => {
+      if (status === 'larger') return t.statusLarger;
+      if (status === 'outside') return t.statusOutside;
+      if (status === 'clash') return fill(t.statusClash, { names: clashes.map((id) => pieceName(pieces.find((p) => p.id === id)?.preset ?? '')).join(', ') });
+      return t.statusOk;
+    };
+
+    const refresh = () => {
+      const checks = checkLayout(room, pieces);
+      const byId = new Map(checks.map((c) => [c.id, c]));
+      plan.querySelectorAll<SVGGElement>('g[data-id]').forEach((g) => {
+        const id = g.dataset.id ?? '';
+        const c = byId.get(id);
+        if (!c) return;
+        g.setAttribute('class', `fit-piece fit-piece--${c.status}${selected === id ? ' is-selected' : ''}`);
+        const p = pieces.find((x) => x.id === id);
+        if (p) {
+          const f = footprint(p);
+          g.setAttribute('aria-label', `${pieceName(p.preset)}, ${f.w} × ${f.d} cm, ${statusText(c.status, c.clashes)}`);
+        }
+      });
+      list.querySelectorAll<HTMLElement>('[data-piece-row]').forEach((row) => {
+        const c = byId.get(row.dataset.pieceRow ?? '');
+        const st = row.querySelector<HTMLElement>('[data-piece-status]');
+        if (!c || !st) return;
+        st.textContent = statusText(c.status, c.clashes);
+        st.dataset.bad = c.status === 'ok' ? '' : 'true';
+      });
+      if (!pieces.length) {
+        summary.textContent = t.summaryNone;
+      } else {
+        const bad = checks.filter((c) => c.status !== 'ok').length;
+        const head = bad ? fill(t.summaryProblems, { n: bad, total: pieces.length }) : fill(t.summaryAll, { n: pieces.length });
+        summary.textContent = `${head} ${fill(t.freeFloor, { p: freeFloorPercent(room, pieces) })}`;
+      }
+    };
+
+    const movePieceEl = (p: Piece) => {
+      const g = plan.querySelector<SVGGElement>(`g[data-id="${p.id}"]`);
+      g?.setAttribute('transform', `translate(${p.x} ${p.y})`);
+    };
+
+    function svgPoint(svg: SVGSVGElement, e: { clientX: number; clientY: number }) {
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX;
+      pt.y = e.clientY;
+      const ctm = svg.getScreenCTM();
+      return ctm ? pt.matrixTransform(ctm.inverse()) : { x: 0, y: 0 };
+    }
+
+    const focusPiece = (id: string) => plan.querySelector<SVGGElement>(`g[data-id="${id}"]`)?.focus();
+
+    const drawPlan = () => {
+      const pad = 40;
+      const svg = svgEl('svg', {
+        viewBox: `${-pad} ${-pad} ${room.w + pad * 2} ${room.l + pad * 2}`,
+        role: 'group',
+        'aria-label': fill(t.planLabel, { room: roomName(roomKey), w: room.w, l: room.l }),
+        class: 'fit-svg',
+      }) as SVGSVGElement;
+      svg.append(svgEl('rect', { x: 0, y: 0, width: room.w, height: room.l, class: 'fit-floor' }));
+      for (let x = 100; x < room.w; x += 100) svg.append(svgEl('line', { x1: x, y1: 0, x2: x, y2: room.l, class: 'fit-grid' }));
+      for (let y = 100; y < room.l; y += 100) svg.append(svgEl('line', { x1: 0, y1: y, x2: room.w, y2: y, class: 'fit-grid' }));
+      svg.append(svgEl('text', { x: room.w / 2, y: -14, 'text-anchor': 'middle', class: 'fit-dim' }, undefined, `${cmText(room.w)} cm`));
+      svg.append(svgEl('text', { x: -14, y: room.l / 2, 'text-anchor': 'middle', class: 'fit-dim', transform: `rotate(-90 -14 ${room.l / 2})` }, undefined, `${cmText(room.l)} cm`));
+
+      for (const p of pieces) {
+        const f = footprint(p);
+        const g = svgEl('g', { 'data-id': p.id, tabindex: 0, role: 'button', transform: `translate(${p.x} ${p.y})` }, 'fit-piece');
+        g.append(svgEl('rect', { x: 0, y: 0, width: f.w, height: f.d }));
+        g.append(svgEl('text', { x: f.w / 2, y: f.d / 2 + 5, 'text-anchor': 'middle' }, undefined, pieceName(p.preset)));
+        g.addEventListener('pointerdown', (e) => {
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
+          const cur = pieces.find((x) => x.id === p.id);
+          if (!cur) return;
+          e.preventDefault();
+          selected = p.id;
+          const start = svgPoint(svg, e);
+          const dx = start.x - cur.x;
+          const dy = start.y - cur.y;
+          let moved = false;
+          g.setPointerCapture(e.pointerId);
+          g.focus({ preventScroll: true });
+          const move = (ev: PointerEvent) => {
+            const pt = svgPoint(svg, ev);
+            const c = clampPosition({ ...cur, x: pt.x - dx, y: pt.y - dy }, room);
+            if (c.x !== cur.x || c.y !== cur.y) moved = true;
+            cur.x = c.x;
+            cur.y = c.y;
+            movePieceEl(cur);
+            refresh();
+          };
+          const end = () => {
+            g.removeEventListener('pointermove', move);
+            g.removeEventListener('pointerup', end);
+            g.removeEventListener('pointercancel', end);
+            if (moved) persist();
+            refresh();
+          };
+          g.addEventListener('pointermove', move);
+          g.addEventListener('pointerup', end);
+          g.addEventListener('pointercancel', end);
+          refresh();
+        });
+        g.addEventListener('keydown', (e) => {
+          const cur = pieces.find((x) => x.id === p.id);
+          if (!cur) return;
+          const step = e.shiftKey ? 50 : 10;
+          const key = e.key.toLowerCase();
+          if (key === 'r') {
+            cur.rot = cur.rot === 90 ? 0 : 90;
+          } else if (e.key === 'ArrowLeft') cur.x -= step;
+          else if (e.key === 'ArrowRight') cur.x += step;
+          else if (e.key === 'ArrowUp') cur.y -= step;
+          else if (e.key === 'ArrowDown') cur.y += step;
+          else return;
+          e.preventDefault();
+          const c = clampPosition(cur, room);
+          cur.x = c.x;
+          cur.y = c.y;
+          selected = cur.id;
+          persist();
+          drawPlan();
+          drawList();
+          focusPiece(cur.id);
+        });
+        svg.append(g);
+      }
+
+      svg.addEventListener('pointerdown', (e) => {
+        if (e.target === svg || (e.target as Element).classList.contains('fit-floor')) {
+          selected = null;
+          refresh();
+        }
+      });
+      plan.replaceChildren(svg);
+      refresh();
+    };
+
+    /* ---------- the list of pieces ---------- */
+    /** A labelled cm input for one piece. `apply` returns an error message, or '' when the value was taken. */
+    const numberField = (id: string, label: string, value: number, apply: (raw: string) => string) => {
+      const wrap = el('div', 'sk-field');
+      const lab = el('label', undefined, label);
+      lab.htmlFor = id;
+      const input = el('input');
+      input.id = id;
+      input.type = 'text';
+      input.inputMode = 'numeric';
+      input.value = String(value);
+      const err = el('p', 'sk-err');
+      err.id = `${id}-err`;
+      input.setAttribute('aria-describedby', err.id);
+      const check = (raw: string) => {
+        const r = parseCm(raw, 10, d.limits.max);
+        return r.ok ? '' : errText(r.error, 10, d.limits.max);
+      };
+      input.addEventListener('input', () => {
+        const msg = check(input.value);
+        err.textContent = msg;
+        input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+      });
+      input.addEventListener('change', () => {
+        const msg = check(input.value) || apply(input.value);
+        err.textContent = msg;
+        input.setAttribute('aria-invalid', msg ? 'true' : 'false');
+      });
+      wrap.append(lab, input, err);
+      return wrap;
+    };
+
+    const drawList = () => {
+      list.replaceChildren();
+      none.hidden = pieces.length > 0;
+      for (const p of pieces) {
+        const li = el('li', 'fit-row');
+        li.dataset.pieceRow = p.id;
+        const head = el('div', 'fit-row__head');
+        head.append(el('strong', undefined, pieceName(p.preset)));
+        const st = el('span', 'fit-row__status');
+        st.dataset.pieceStatus = '';
+        head.append(st);
+        const dims = el('div', 'fit-row__dims');
+        dims.append(
+          numberField(`fit-pw-${p.id}`, t.pieceWidth, p.w, (raw) => {
+            const w = parseCm(raw, 10, d.limits.max);
+            if (w.ok) p.w = w.value;
+            afterEdit();
+            return '';
+          }),
+          numberField(`fit-pd-${p.id}`, t.pieceDepth, p.d, (raw) => {
+            const dd = parseCm(raw, 10, d.limits.max);
+            if (dd.ok) p.d = dd.value;
+            afterEdit();
+            return '';
+          }),
+        );
+        const actions = el('div', 'fit-row__actions');
+        const turn = el('button', 'sk-btn sk-btn--ghost', t.rotate);
+        turn.type = 'button';
+        turn.addEventListener('click', () => {
+          p.rot = p.rot === 90 ? 0 : 90;
+          selected = p.id;
+          afterEdit();
+        });
+        const del = el('button', 'sk-btn sk-btn--ghost', t.remove);
+        del.type = 'button';
+        del.addEventListener('click', () => {
+          pieces = pieces.filter((x) => x.id !== p.id);
+          if (selected === p.id) selected = null;
+          afterEdit();
+        });
+        actions.append(turn, del);
+        li.append(head, dims, actions);
+        list.append(li);
+      }
+      refresh();
+    };
+
+    /** Called after any change to the pieces: clamp, save, redraw. */
+    const afterEdit = () => {
+      for (const p of pieces) {
+        const c = clampPosition(p, room);
+        p.x = c.x;
+        p.y = c.y;
+      }
+      persist();
+      drawPlan();
+      drawList();
+    };
+
+    /* ---------- the room and flat choices ---------- */
+    const fillRooms = () => {
+      roomSel.replaceChildren(
+        ...flat.rooms.map((r) => {
+          const o = el('option', undefined, roomName(r.key));
+          o.value = r.key;
+          return o;
+        }),
+      );
+      roomSel.value = roomKey;
+    };
+
+    const loadRoom = () => {
+      const base = flat.rooms.find((r) => r.key === roomKey) ?? flat.rooms[0];
+      roomKey = base.key;
+      const saved = store[flat.id]?.[roomKey];
+      room = saved ? { w: saved.w, l: saved.l } : { w: base.w, l: base.l };
+      pieces = saved ? saved.items.map((p) => ({ ...p })) : [];
+      selected = null;
+      wIn!.value = String(room.w);
+      lIn!.value = String(room.l);
+      showErr('w', wIn, '');
+      showErr('l', lIn, '');
+      savedEl!.textContent = saved ? t.kept : '';
+      fillRooms();
+      drawPlan();
+      drawList();
+    };
+
+    const pickFlat = (id: string | null) => {
+      const next = d.flats.find((f) => f.id === id);
+      if (!next) return;
+      flat = next;
+      roomKey = flat.rooms[0].key;
+      flatSel.value = flat.id;
+      loadRoom();
+    };
+
+    const fromHash = () => {
+      if (!window.location.hash.startsWith('#/fit')) return;
+      const id = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('id');
+      if (id && id !== flat.id) pickFlat(id);
+    };
+
+    flatSel.addEventListener('change', () => pickFlat(flatSel.value));
+    roomSel.addEventListener('change', () => {
+      roomKey = roomSel.value as RoomKey;
+      loadRoom();
+    });
+
+    const roomInput = (input: HTMLInputElement, axis: 'w' | 'l') => {
+      input.addEventListener('input', () => {
+        const r = parseCm(input.value);
+        showErr(axis, input, r.ok ? '' : errText(r.error, d.limits.min, d.limits.max));
+      });
+      input.addEventListener('change', () => {
+        const r = parseCm(input.value);
+        if (!r.ok) {
+          showErr(axis, input, errText(r.error, d.limits.min, d.limits.max));
+          return;
+        }
+        room = { ...room, [axis]: r.value };
+        input.value = String(r.value);
+        showErr(axis, input, '');
+        afterEdit();
+      });
+    };
+    roomInput(wIn, 'w');
+    roomInput(lIn, 'l');
+
+    addBtn.addEventListener('click', () => {
+      const pr = d.presets.find((p) => p.id === presetSel.value);
+      if (!pr) return;
+      if (pieces.length >= d.limits.maxPieces) {
+        showErr('add', presetSel, fill(t.errFull, { max: d.limits.maxPieces }));
+        return;
+      }
+      showErr('add', presetSel, '');
+      const piece: Piece = { id: newPieceId(pieces.length), preset: pr.id, x: 0, y: 0, w: pr.w, d: pr.d, rot: 0 };
+      const spot = freeSpot(piece, room, pieces);
+      pieces = [...pieces, { ...piece, ...spot }];
+      selected = piece.id;
+      afterEdit();
+      focusPiece(piece.id);
+    });
+
+    window.addEventListener('hashchange', fromHash);
+    pickFlat(d.flats[0].id);
+    fromHash();
+  }
+</script>
+
+<style is:global>
+  .fit-page { display: grid; gap: 24px; padding-block: 8px 72px; min-width: 0; }
+  .fit-setup, .fit-pieces { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .fit-setup p, .fit-pieces > p { margin: 0; }
+  .fit-dims { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .fit-main { display: grid; gap: 14px; min-width: 0; }
+  .fit-plan { margin: 0; padding: 14px; background: var(--sk-paper); border: 1px solid var(--sk-line); border-radius: 6px; min-width: 0; }
+  .fit-plan figcaption { margin-top: 10px; }
+  .fit-svg { display: block; width: 100%; height: auto; max-height: 560px; overflow: visible; touch-action: none; }
+  .fit-svg .fit-floor { fill: var(--sk-white); stroke: var(--sk-ink); stroke-width: 6; }
+  .fit-svg .fit-grid { stroke: var(--sk-line); stroke-width: 1; }
+  .fit-svg .fit-dim { fill: var(--sk-muted); font-size: 16px; font-family: 'Karla', sans-serif; }
+  .fit-svg text { fill: var(--sk-ink); font-size: 15px; font-family: 'Karla', sans-serif; pointer-events: none; }
+  .fit-piece { cursor: grab; }
+  .fit-piece:focus { outline: none; }
+  .fit-piece rect { fill: color-mix(in srgb, var(--sk-brass) 32%, var(--sk-white)); stroke: var(--sk-ink); stroke-width: 2; }
+  .fit-piece--outside rect, .fit-piece--clash rect, .fit-piece--larger rect { fill: color-mix(in srgb, var(--sk-danger) 28%, var(--sk-white)); stroke: var(--sk-danger); stroke-width: 4; }
+  .fit-piece--larger rect { stroke-dasharray: 12 6; }
+  .fit-piece:focus-visible rect, .fit-piece.is-selected rect { stroke: var(--sk-brass-deep); stroke-width: 6; }
+  .fit-summary { margin: 0; font-weight: 600; }
+  .fit-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .fit-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .fit-row { display: grid; gap: 10px; padding-block: 14px; border-bottom: 1px solid var(--sk-line); min-width: 0; }
+  .fit-row__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; }
+  .fit-row__head strong { font-size: 16px; }
+  .fit-row__status { font-size: 14px; color: var(--sk-muted); font-weight: 600; }
+  .fit-row__status[data-bad='true'] { color: var(--sk-danger); }
+  .fit-row__dims { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .fit-row__dims .sk-err { margin: 0; }
+  .fit-row__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .fit-row__actions .sk-btn { min-height: 44px; padding: 8px 16px; }
+  .fit-pieces [hidden] { display: none; }
+  @media (min-width: 900px) {
+    .fit-page { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: start; }
+    .fit-setup { grid-column: 1; grid-row: 1; }
+    .fit-main { grid-column: 2; grid-row: 1 / span 2; }
+    .fit-pieces { grid-column: 1; grid-row: 2; }
+  }
+</style>
