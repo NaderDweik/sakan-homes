@@ -16,6 +16,8 @@ import SunExposure from '../features/sun-exposure/SunExposure.astro';
 import { strings as sunTool } from '../features/sun-exposure/strings';
 import FurnitureFit from '../features/furniture-fit/FurnitureFit.astro';
 import { strings as fitTool } from '../features/furniture-fit/strings';
+import MovingPlanner from '../features/moving-planner/MovingPlanner.astro';
+import { strings as movingTool } from '../features/moving-planner/strings';
 import { strings as rentBuy } from '../features/rent-vs-buy/strings';
 
 interface Props { lang: 'en' | 'ar'; }
@@ -299,6 +301,9 @@ const roomPhotos = Object.fromEntries(
     <!-- ================= WILL IT FIT ================= -->
     <FurnitureFit lang={lang} />
 
+    <!-- ================= MOVING PLANNER ================= -->
+    <MovingPlanner lang={lang} />
+
     <!-- ================= VISITS ================= -->
     <section class="sk-view" data-view="visit" aria-labelledby="sk-h-visit" hidden>
       <div class="sk-wrap sk-page-head">
@@ -399,6 +404,7 @@ const roomPhotos = Object.fromEntries(
           <li><a href="#/checklist">{checklist[lang].footLink}</a></li>
           <li><a href="#/sun">{sunTool[lang].footLink}</a></li>
           <li><a href="#/fit">{fitTool[lang].footLink}</a></li>
+          <li><a href="#/moving">{movingTool[lang].footLink}</a></li>
         </ul>
       </div>
     </div>
@@ -858,6 +864,11 @@ const roomPhotos = Object.fromEntries(
       const fit = el('a', 'sk-btn sk-btn--ghost', t.property.fit);
       fit.setAttribute('href', `#/fit?id=${l.id}`);
       actions.append(saveBtn, cmpBtn, book, check, sun, fit);
+      if (l.kind === 'rent') {
+        const move = el('a', 'sk-btn sk-btn--ghost', t.property.moving);
+        move.setAttribute('href', '#/moving');
+        actions.append(move);
+      }
       head.append(actions);
 
       const gallery = el('div', 'sk-gallery');
