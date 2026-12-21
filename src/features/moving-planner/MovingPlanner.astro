@@ -1,0 +1,203 @@
+---
+// View #/moving: pick a moving day and see every task counted back from it, with ticks saved on this device.
+import { strings } from './strings';
+import { TASK_OFFSETS } from './logic';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const data = JSON.stringify({ s, lang, offsets: TASK_OFFSETS, storeKey: 'moving' }).split('<').join('\\u003c');
+---
+<section class="sk-view" data-view="moving" aria-labelledby="mv-h" data-moving={data} hidden>
+  <div class="sk-wrap sk-page-head">
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="mv-h" tabindex="-1" data-sk-title>{s.title}</h1>
+    <p class="sk-lede sk-lede--sm">{s.lead}</p>
+  </div>
+
+  <div class="sk-wrap mv-page">
+    <form class="sk-card-panel mv-setup" data-mv-form novalidate>
+      <div class="sk-field">
+        <label for="mv-day">{s.dayLabel}</label>
+        <input id="mv-day" type="date" aria-describedby="mv-hint mv-err" data-mv-day />
+        <p class="sk-err" id="mv-err" data-mv-err></p>
+      </div>
+      <p class="sk-hint" id="mv-hint">{s.dayHint}</p>
+      <button type="submit" class="sk-btn">{s.showPlan}</button>
+      <p class="sk-hint">{s.estimate}</p>
+      <p class="sk-hint" data-mv-saved aria-live="polite"></p>
+    </form>
+
+    <div class="mv-main">
+      <p class="mv-summary" aria-live="polite" data-mv-summary>{s.noDay}</p>
+      <ol class="mv-list" data-mv-list></ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { loadKey, saveKey, localToday } from '../../site/logic';
+  import { checkMovingDay, cleanMoving, daysBetween, planFor, type SavedMoving, type TaskId } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-moving]');
+  const form = root?.querySelector<HTMLFormElement>('[data-mv-form]');
+  const dayIn = root?.querySelector<HTMLInputElement>('[data-mv-day]');
+  const err = root?.querySelector<HTMLElement>('[data-mv-err]');
+  const summary = root?.querySelector<HTMLElement>('[data-mv-summary]');
+  const list = root?.querySelector<HTMLElement>('[data-mv-list]');
+  const savedEl = root?.querySelector<HTMLElement>('[data-mv-saved]');
+
+  if (root && form && dayIn && err && summary && list && savedEl) {
+    const d = JSON.parse(root.dataset.moving ?? '{}') as {
+      s: Record<string, any>;
+      lang: 'en' | 'ar';
+      offsets: { id: TaskId; days: number }[];
+      storeKey: string;
+    };
+    const t = d.s;
+    const lang = d.lang;
+    const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const dateFmt = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const fmtIso = (iso: string) => {
+      const [y, m, dd] = iso.split('-').map(Number);
+      return dateFmt.format(new Date(Date.UTC(y, m - 1, dd)));
+    };
+    /** A day count with the right Arabic noun form: يوم, يومان, أيام, يوماً. Latin digits. */
+    const dayCount = (n: number) => (lang === 'ar' ? (n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n <= 10 ? `${n} أيام` : `${n} يوماً`) : n === 1 ? '1 day' : `${n} days`);
+    const when = (n: number) => (n > 0 ? fill(t.before, { days: dayCount(n) }) : n === 0 ? t.onDay : fill(t.after, { days: dayCount(-n) }));
+
+    let saved: SavedMoving | null = cleanMoving(loadKey<unknown>(d.storeKey, null));
+    const setErr = (msg: string) => {
+      err.textContent = msg;
+      dayIn.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    };
+
+    const persist = (msg = t.saved) => {
+      if (!saved) return;
+      savedEl.textContent = saveKey(d.storeKey, saved) ? msg : '';
+    };
+
+    /** Counts and flags; read today's date each time it runs. */
+    const refresh = () => {
+      list.querySelectorAll<HTMLLIElement>('[data-task]').forEach((row) => {
+        const box = row.querySelector<HTMLInputElement>('input');
+        const flag = row.querySelector<HTMLElement>('[data-mv-flag]');
+        const state = row.dataset.state ?? '';
+        const done = !!box?.checked;
+        row.dataset.done = done ? 'true' : 'false';
+        if (flag) flag.textContent = done ? '' : state === 'passed' ? t.statePassed : state === 'due' ? t.stateDue : '';
+      });
+      if (!saved) {
+        summary.textContent = t.noDay;
+        return;
+      }
+      const ahead = daysBetween(localToday(), saved.day);
+      const doneCount = saved.done.length;
+      const total = d.offsets.length;
+      const passed = list.querySelectorAll<HTMLLIElement>('[data-state="passed"][data-done="false"]').length;
+      const countdown = ahead < 0 ? t.movingPassed : ahead === 0 ? t.countdownToday : ahead === 1 ? t.countdownTomorrow : fill(t.countdown, { days: dayCount(ahead) });
+      const extra = passed ? ` ${fill(t.passedCount, { n: passed })}` : '';
+      summary.textContent = `${countdown} ${fill(t.progress, { done: doneCount, total })}${extra}`;
+    };
+
+    const render = () => {
+      list.replaceChildren();
+      if (!saved) {
+        refresh();
+        return;
+      }
+      const today = localToday();
+      const done = new Set(saved.done);
+      for (const task of planFor(saved.day, today, saved.done)) {
+        const copy = t.tasks[task.id] as [string, string];
+        const li = document.createElement('li');
+        li.className = 'mv-row';
+        li.dataset.task = task.id;
+        li.dataset.state = task.state;
+        const label = document.createElement('label');
+        label.className = 'mv-check';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = done.has(task.id);
+        box.addEventListener('change', () => {
+          if (!saved) return;
+          const set = new Set(saved.done);
+          if (box.checked) set.add(task.id);
+          else set.delete(task.id);
+          saved = { ...saved, done: [...set] };
+          persist();
+          refresh();
+        });
+        const title = document.createElement('span');
+        title.className = 'mv-title';
+        title.textContent = copy[0];
+        label.append(box, title);
+        const meta = document.createElement('p');
+        meta.className = 'mv-meta';
+        const time = document.createElement('time');
+        time.dateTime = task.due;
+        time.textContent = fmtIso(task.due);
+        const whenEl = document.createElement('span');
+        whenEl.textContent = when(task.daysBefore);
+        const flag = document.createElement('span');
+        flag.className = 'mv-flag';
+        flag.dataset.mvFlag = '';
+        meta.append(time, document.createTextNode(' · '), whenEl, document.createTextNode(' '), flag);
+        const note = document.createElement('p');
+        note.className = 'mv-note';
+        note.textContent = copy[1];
+        li.append(label, meta, note);
+        list.append(li);
+      }
+      refresh();
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const r = checkMovingDay(dayIn.value, localToday());
+      if (!r.ok) {
+        const msg = r.error === 'required' ? t.errRequired : r.error === 'format' ? t.errFormat : r.error === 'past' ? t.errPast : t.errFar;
+        setErr(msg);
+        return;
+      }
+      setErr('');
+      const same = saved?.day === r.value;
+      saved = { day: r.value, done: same && saved ? saved.done : [] };
+      persist(same ? t.kept : t.saved);
+      render();
+    });
+
+    if (saved) dayIn.value = saved.day;
+    render();
+    // Today is read on every visit to the view, so a planner left open past a date still shows it right.
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash.startsWith('#/moving')) render();
+    });
+  }
+</script>
+
+<style is:global>
+  .mv-page { display: grid; gap: 24px; padding-block: 8px 72px; min-width: 0; }
+  .mv-setup { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .mv-setup p { margin: 0; }
+  .mv-setup input[type='date'] { min-height: 44px; }
+  .mv-main { display: grid; gap: 14px; min-width: 0; }
+  .mv-summary { margin: 0; font-weight: 600; }
+  .mv-list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .mv-row { display: grid; gap: 6px; padding-block: 14px; border-bottom: 1px solid var(--sk-line); min-width: 0; }
+  .mv-check { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; cursor: pointer; }
+  .mv-check input { width: 22px; height: 22px; margin: 2px 0 0; flex: none; accent-color: var(--sk-brass-deep); }
+  .mv-check input:focus-visible { outline: 3px solid var(--sk-brass-deep); outline-offset: 2px; }
+  .mv-title { font-weight: 700; overflow-wrap: anywhere; }
+  .mv-row[data-done='true'] .mv-title { text-decoration: line-through; color: var(--sk-muted); }
+  .mv-meta { margin: 0; font-size: 14px; color: var(--sk-muted); }
+  .mv-flag { font-weight: 700; color: var(--sk-danger); }
+  .mv-row[data-state='due'] .mv-flag { color: var(--sk-brass-deep); }
+  .mv-note { margin: 0; font-size: 15px; }
+  @media (min-width: 900px) {
+    .mv-page { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: start; }
+    .mv-setup { grid-column: 1; }
+    .mv-main { grid-column: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) { .mv-check { transition: none; } }
+</style>
