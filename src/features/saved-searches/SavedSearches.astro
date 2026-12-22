@@ -1,0 +1,267 @@
+---
+// View #/searches: save a set of listing filters and see how many homes match, and which are new since last seen. Stored on this device.
+import { areas, listings, content, RENT_RANGE, BUY_RANGE } from '../../site/content';
+import { strings } from './strings';
+import { MAX_SEARCHES, MAX_NAME } from './logic';
+
+interface Props { lang: 'en' | 'ar'; }
+const { lang } = Astro.props;
+const s = strings[lang];
+const areaName = (id: string) => areas.find((a) => a.id === id)?.name[lang] ?? id;
+const data = JSON.stringify({
+  s,
+  lang,
+  currency: content[lang].common.currency,
+  maxSearches: MAX_SEARCHES,
+  maxName: MAX_NAME,
+  ranges: { rent: RENT_RANGE, buy: BUY_RANGE },
+  areas: areas.map((a) => ({ id: a.id, name: a.name[lang] })),
+  homes: listings.map((l) => ({ id: l.id, title: l.title[lang], kind: l.kind, area: l.area, beds: l.beds, price: l.price, areaName: areaName(l.area) })),
+  storeKey: 'searches',
+}).split('<').join('\\u003c');
+---
+<section class="sk-view" data-view="searches" aria-labelledby="ss-h" data-searches={data} hidden>
+  <div class="sk-wrap sk-page-head">
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="ss-h" tabindex="-1" data-sk-title>{s.title}</h1>
+    <p class="sk-lede sk-lede--sm">{s.lead}</p>
+  </div>
+
+  <div class="sk-wrap ss-page">
+    <form class="sk-card-panel ss-form" data-ss-form novalidate>
+      <h2 class="sk-h3">{s.formHeading}</h2>
+      <div class="sk-field">
+        <label for="ss-name">{s.name}</label>
+        <input id="ss-name" type="text" maxlength={MAX_NAME} placeholder={s.namePlaceholder} data-ss-name />
+      </div>
+      <fieldset class="sk-seg">
+        <legend>{s.kind}</legend>
+        <label><input type="radio" name="ss-kind" value="rent" checked data-ss-kind /><span>{s.kindRent}</span></label>
+        <label><input type="radio" name="ss-kind" value="buy" data-ss-kind /><span>{s.kindBuy}</span></label>
+      </fieldset>
+      <div class="sk-field">
+        <label for="ss-area">{s.area}</label>
+        <select id="ss-area" data-ss-area>
+          <option value="all">{s.anyArea}</option>
+          {areas.map((a) => <option value={a.id}>{a.name[lang]}</option>)}
+        </select>
+      </div>
+      <div class="sk-field">
+        <label for="ss-beds">{s.beds}</label>
+        <select id="ss-beds" data-ss-beds>
+          <option value="0">{s.bedsAny}</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">{s.bedsFour}</option>
+        </select>
+      </div>
+      <div class="sk-field">
+        <label for="ss-price">{s.price}</label>
+        <input id="ss-price" type="text" inputmode="numeric" aria-describedby="ss-price-hint ss-err-price" data-ss-price />
+        <p class="sk-hint" id="ss-price-hint" data-ss-hint></p>
+        <p class="sk-err" id="ss-err-price" data-ss-err></p>
+      </div>
+      <button type="submit" class="sk-btn">{s.save}</button>
+      <p class="sk-hint" aria-live="polite" data-ss-status></p>
+    </form>
+
+    <div class="ss-main">
+      <p class="sk-hint" data-ss-empty>{s.empty}</p>
+      <ol class="ss-list" data-ss-list></ol>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { loadKey, saveKey, newId } from '../../site/logic';
+  import { addSearch, cleanSearches, countMatches, markSeen, matchIds, parsePrice, type SavedSearch } from './logic';
+
+  const root = document.querySelector<HTMLElement>('[data-searches]');
+  const form = root?.querySelector<HTMLFormElement>('[data-ss-form]');
+  const nameIn = root?.querySelector<HTMLInputElement>('[data-ss-name]');
+  const areaSel = root?.querySelector<HTMLSelectElement>('[data-ss-area]');
+  const bedsSel = root?.querySelector<HTMLSelectElement>('[data-ss-beds]');
+  const priceIn = root?.querySelector<HTMLInputElement>('[data-ss-price]');
+  const priceHint = root?.querySelector<HTMLElement>('[data-ss-hint]');
+  const priceErr = root?.querySelector<HTMLElement>('[data-ss-err]');
+  const status = root?.querySelector<HTMLElement>('[data-ss-status]');
+  const list = root?.querySelector<HTMLElement>('[data-ss-list]');
+  const empty = root?.querySelector<HTMLElement>('[data-ss-empty]');
+
+  if (root && form && nameIn && areaSel && bedsSel && priceIn && priceHint && priceErr && status && list && empty) {
+    const d = JSON.parse(root.dataset.searches ?? '{}') as {
+      s: Record<string, any>;
+      lang: 'en' | 'ar';
+      currency: string;
+      maxSearches: number;
+      ranges: Record<'rent' | 'buy', { min: number; max: number; step: number }>;
+      areas: { id: string; name: string }[];
+      homes: { id: string; title: string; kind: 'rent' | 'buy'; area: string; beds: number; price: number; areaName: string }[];
+      storeKey: string;
+    };
+    const t = d.s;
+    const fmt = new Intl.NumberFormat('en-US');
+    const fill = (text: string, vars: Record<string, string | number>) => text.replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ''));
+    const homeById = new Map(d.homes.map((h) => [h.id, h]));
+    const areaNameOf = (id: string) => (id === 'all' ? t.anyArea : d.areas.find((a) => a.id === id)?.name ?? id);
+    const kindOf = () => (root.querySelector<HTMLInputElement>('[data-ss-kind]:checked')?.value === 'buy' ? 'buy' : 'rent') as 'rent' | 'buy';
+
+    let searches: SavedSearch[] = cleanSearches(loadKey<unknown>(d.storeKey, []));
+    const persist = () => saveKey(d.storeKey, searches);
+
+    const describe = (s: SavedSearch) => {
+      const beds = s.beds === 0 ? t.bedsAny : s.beds >= 4 ? t.bedsFour : String(s.beds);
+      const kind = s.kind === 'rent' ? t.kindRent : t.kindBuy;
+      return `${kind} · ${areaNameOf(s.area)} · ${beds} · ≤ ${fmt.format(s.maxPrice)} ${d.currency}`;
+    };
+
+    const setPriceHint = () => {
+      const r = d.ranges[kindOf()];
+      priceHint.textContent = fill(t.priceHint, { min: fmt.format(r.min), max: fmt.format(r.max) });
+    };
+
+    const renderList = () => {
+      list.replaceChildren();
+      empty.hidden = searches.length > 0;
+      for (const s of searches) {
+        const { total, fresh } = countMatches(s);
+        const li = document.createElement('li');
+        li.className = 'ss-card';
+        const h = document.createElement('h3');
+        h.className = 'sk-h3';
+        h.textContent = s.name || describe(s);
+        const meta = document.createElement('p');
+        meta.className = 'ss-meta';
+        meta.textContent = s.name ? describe(s) : '';
+        const count = document.createElement('p');
+        count.className = 'ss-count';
+        count.textContent = total === 0 ? t.countNone : total === 1 ? t.countOne : fill(t.count, { n: total });
+        const news = document.createElement('p');
+        news.className = 'ss-new';
+        news.dataset.fresh = fresh.length ? 'true' : 'false';
+        news.textContent = fresh.length === 0 ? t.newNone : fresh.length === 1 ? t.newOne : fill(t.newCount, { n: fresh.length });
+        const freshSet = new Set(fresh);
+        const homes = document.createElement('ul');
+        homes.className = 'ss-homes';
+        for (const id of matchIds(s)) {
+          const home = homeById.get(id);
+          if (!home) continue;
+          const item = document.createElement('li');
+          const a = document.createElement('a');
+          a.className = 'sk-link';
+          a.href = `#/property?id=${home.id}`;
+          a.textContent = `${home.title} · ${fmt.format(home.price)} ${d.currency}`;
+          item.append(a);
+          if (freshSet.has(id)) {
+            const badge = document.createElement('span');
+            badge.className = 'ss-badge';
+            badge.textContent = t.newBadge;
+            item.append(' ', badge);
+          }
+          homes.append(item);
+        }
+        const actions = document.createElement('div');
+        actions.className = 'ss-actions';
+        if (fresh.length) {
+          const seen = document.createElement('button');
+          seen.type = 'button';
+          seen.className = 'sk-btn sk-btn--ghost';
+          seen.textContent = t.markSeen;
+          seen.addEventListener('click', () => {
+            searches = searches.map((x) => (x.id === s.id ? markSeen(x) : x));
+            persist();
+            status.textContent = t.seenDone;
+            renderList();
+          });
+          actions.append(seen);
+        }
+        const rm = document.createElement('button');
+        rm.type = 'button';
+        rm.className = 'sk-btn sk-btn--ghost';
+        rm.textContent = t.remove;
+        rm.setAttribute('aria-label', fill(t.removeAria, { name: s.name || describe(s) }));
+        rm.addEventListener('click', () => {
+          searches = searches.filter((x) => x.id !== s.id);
+          persist();
+          status.textContent = t.removed;
+          renderList();
+        });
+        actions.append(rm);
+        li.append(h);
+        if (meta.textContent) li.append(meta);
+        li.append(count, news);
+        if (homes.childElementCount) li.append(homes);
+        li.append(actions);
+        list.append(li);
+      }
+    };
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const kind = kindOf();
+      const price = parsePrice(priceIn.value, kind);
+      if (!price.ok) {
+        const r = d.ranges[kind];
+        priceErr.textContent = price.error === 'required' ? t.errRequired : price.error === 'number' ? t.errNumber : fill(t.errRange, { min: fmt.format(r.min), max: fmt.format(r.max) });
+        priceIn.setAttribute('aria-invalid', 'true');
+        return;
+      }
+      priceErr.textContent = '';
+      priceIn.setAttribute('aria-invalid', 'false');
+      const res = addSearch(searches, { name: nameIn.value, kind, area: areaSel.value as SavedSearch['area'], beds: Number(bedsSel.value) || 0, maxPrice: price.value }, newId());
+      if (!res.ok) {
+        status.textContent = fill(t.errLimit, { n: d.maxSearches });
+        return;
+      }
+      searches = res.list;
+      persist();
+      nameIn.value = '';
+      status.textContent = t.toastSaved;
+      renderList();
+    });
+
+    root.querySelectorAll<HTMLInputElement>('[data-ss-kind]').forEach((r) =>
+      r.addEventListener('change', () => {
+        const range = d.ranges[kindOf()];
+        priceIn.value = String(range.max);
+        priceErr.textContent = '';
+        setPriceHint();
+      }),
+    );
+
+    setPriceHint();
+    priceIn.value = String(d.ranges.rent.max);
+    renderList();
+    window.addEventListener('hashchange', () => {
+      if (!window.location.hash.startsWith('#/searches')) return;
+      searches = cleanSearches(loadKey<unknown>(d.storeKey, []));
+      renderList();
+    });
+  }
+</script>
+
+<style is:global>
+  .ss-page { display: grid; gap: 24px; padding-block: 8px 72px; min-width: 0; }
+  .ss-form { display: grid; gap: 14px; align-content: start; min-width: 0; }
+  .ss-form > p { margin: 0; }
+  .ss-main { display: grid; gap: 14px; min-width: 0; align-content: start; }
+  .ss-main > .sk-hint { margin: 0; }
+  .ss-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+  .ss-card { display: grid; gap: 8px; padding: 20px; background: var(--sk-white); border: 1px solid var(--sk-line); border-radius: 6px; min-width: 0; }
+  .ss-card > p, .ss-card > ul { margin: 0; }
+  .ss-card h3 { overflow-wrap: anywhere; }
+  .ss-meta, .ss-count { color: var(--sk-muted); }
+  .ss-count { color: var(--sk-ink); font-weight: 600; }
+  .ss-new[data-fresh='true'] { color: var(--sk-brass-deep); font-weight: 700; }
+  .ss-homes { display: grid; gap: 6px; padding-left: 0; list-style: none; }
+  .ss-homes li { min-height: 44px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  .ss-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--sk-brass-deep); color: var(--sk-on-deep); font-size: 13px; font-weight: 700; }
+  .ss-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ss-actions .sk-btn { min-height: 44px; }
+  .ss-form .sk-err { margin: 0; }
+  .ss-form [aria-invalid='true'] { border-color: var(--sk-danger); }
+  @media (min-width: 900px) {
+    .ss-page { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: start; }
+  }
+</style>
