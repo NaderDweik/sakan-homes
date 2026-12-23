@@ -21,6 +21,8 @@ import { strings as movingTool } from '../features/moving-planner/strings';
 import SavedSearches from '../features/saved-searches/SavedSearches.astro';
 import { strings as searchTool } from '../features/saved-searches/strings';
 import { MAX_SEARCHES } from '../features/saved-searches/logic';
+import CommuteFinder from '../features/commute-finder/CommuteFinder.astro';
+import { strings as commuteTool } from '../features/commute-finder/strings';
 import { strings as rentBuy } from '../features/rent-vs-buy/strings';
 
 interface Props { lang: 'en' | 'ar'; }
@@ -311,6 +313,9 @@ const roomPhotos = Object.fromEntries(
     <!-- ================= SAVED SEARCHES ================= -->
     <SavedSearches lang={lang} />
 
+    <!-- ================= COMMUTE FINDER ================= -->
+    <CommuteFinder lang={lang} />
+
     <!-- ================= VISITS ================= -->
     <section class="sk-view" data-view="visit" aria-labelledby="sk-h-visit" hidden>
       <div class="sk-wrap sk-page-head">
@@ -413,6 +418,7 @@ const roomPhotos = Object.fromEntries(
           <li><a href="#/fit">{fitTool[lang].footLink}</a></li>
           <li><a href="#/moving">{movingTool[lang].footLink}</a></li>
           <li><a href="#/searches">{searchTool[lang].footLink}</a></li>
+          <li><a href="#/commute">{commuteTool[lang].footLink}</a></li>
         </ul>
       </div>
     </div>
@@ -885,7 +891,9 @@ const roomPhotos = Object.fromEntries(
       if (l.kind === 'rent') {
         const move = el('a', 'sk-btn sk-btn--ghost', t.property.moving);
         move.setAttribute('href', '#/moving');
-        actions.append(move);
+        const commute = el('a', 'sk-btn sk-btn--ghost', t.property.commute);
+        commute.setAttribute('href', '#/commute');
+        actions.append(move, commute);
       }
       head.append(actions);
 
