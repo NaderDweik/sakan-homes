@@ -33,6 +33,7 @@ export const meta: DemoMeta = {
       'Moving planner counts every task back from moving day and saves your ticks',
       'Saved searches count new matches, and you can save any listing filter',
       'Commute finder ranks every flat by estimated travel time to your work area',
+      'Flatmate split shares rent and bills by private room size, to the dinar',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -49,12 +50,13 @@ export const meta: DemoMeta = {
       'مخطط الانتقال يحسب كل مهمة من يوم الانتقال ويحفظ علامات الإنجاز',
       'عمليات البحث المحفوظة تعد الشقق الجديدة، ويمكنك حفظ أي فلتر من الإعلانات',
       'حاسبة المواصلات ترتب الشقق حسب وقت الوصول التقديري إلى منطقة عملك',
+      'تقسيم الإيجار يوزع الإيجار والفواتير بين الشركاء حسب مساحة الغرفة، بالدينار',
     ],
   },
-  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit', 'moving', 'searches', 'commute'],
+  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit', 'moving', 'searches', 'commute', 'split'],
   pages: {
-    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure', 'Will it fit', 'Moving planner', 'Saved searches', 'Commute finder'],
-    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة', 'هل تتسع', 'مخطط الانتقال', 'عمليات البحث المحفوظة', 'حاسبة المواصلات'],
+    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure', 'Will it fit', 'Moving planner', 'Saved searches', 'Commute finder', 'Flatmate split'],
+    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة', 'هل تتسع', 'مخطط الانتقال', 'عمليات البحث المحفوظة', 'حاسبة المواصلات', 'تقسيم بين شركاء السكن'],
   },
   palette: [
     { name: { en: 'Green-black', ar: 'أخضر أسود' }, hex: '#0f1d19' },
