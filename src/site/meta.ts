@@ -34,6 +34,7 @@ export const meta: DemoMeta = {
       'Saved searches count new matches, and you can save any listing filter',
       'Commute finder ranks every flat by estimated travel time to your work area',
       'Flatmate split shares rent and bills by private room size, to the dinar',
+      'Comfort settings: text size, stronger contrast, a plain font and reduced motion',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -51,12 +52,13 @@ export const meta: DemoMeta = {
       'عمليات البحث المحفوظة تعد الشقق الجديدة، ويمكنك حفظ أي فلتر من الإعلانات',
       'حاسبة المواصلات ترتب الشقق حسب وقت الوصول التقديري إلى منطقة عملك',
       'تقسيم الإيجار يوزع الإيجار والفواتير بين الشركاء حسب مساحة الغرفة، بالدينار',
+      'إعدادات الراحة: حجم النص وتباين أقوى وخط بسيط وحركة أقل',
     ],
   },
-  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit', 'moving', 'searches', 'commute', 'split'],
+  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit', 'moving', 'searches', 'commute', 'split', 'comfort'],
   pages: {
-    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure', 'Will it fit', 'Moving planner', 'Saved searches', 'Commute finder', 'Flatmate split'],
-    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة', 'هل تتسع', 'مخطط الانتقال', 'عمليات البحث المحفوظة', 'حاسبة المواصلات', 'تقسيم بين شركاء السكن'],
+    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure', 'Will it fit', 'Moving planner', 'Saved searches', 'Commute finder', 'Flatmate split', 'Comfort settings'],
+    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة', 'هل تتسع', 'مخطط الانتقال', 'عمليات البحث المحفوظة', 'حاسبة المواصلات', 'تقسيم بين شركاء السكن', 'إعدادات الراحة'],
   },
   palette: [
     { name: { en: 'Green-black', ar: 'أخضر أسود' }, hex: '#0f1d19' },

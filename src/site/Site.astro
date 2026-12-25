@@ -1,4 +1,6 @@
 ---
+import SiteTools from '../features/site-tools/SiteTools.astro';
+import ComfortSettings from '../features/comfort-settings/ComfortSettings.astro';
 import { content, areas, listings, amenityNames } from './content';
 import Logo from './Logo.astro';
 import { heroArt, emptyArt } from './art';
@@ -380,6 +382,7 @@ const roomPhotos = Object.fromEntries(
     </section>
 
     <!-- ================= 404 ================= -->
+    <ComfortSettings lang={lang} />
     <section class="sk-view sk-missing" data-view="missing" aria-labelledby="sk-h-missing" hidden>
       <div class="sk-wrap sk-missing__card">
         <p class="sk-kicker">{t.missing.kicker}</p>
@@ -432,6 +435,7 @@ const roomPhotos = Object.fromEntries(
       <p>{t.footer.rights}</p>
       <a href="#sk-main">{t.footer.top}</a>
     </div>
+    <SiteTools lang={lang} />
   </footer>
 
   <!-- Compare tray: shows while at least one home is selected. -->
