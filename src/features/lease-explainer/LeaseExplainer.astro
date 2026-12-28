@@ -1,0 +1,152 @@
+---
+// View #/lease: a sample lease laid out as a sheet. Tap a clause to open its margin note, plain meaning and question.
+import type { Lang } from '../../types';
+import { en, ar } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = lang === 'ar' ? ar : en;
+const general = s.general;
+---
+<section class="sk-view kt-view" data-view="lease" aria-labelledby="le-h" hidden>
+  <div class="sk-wrap" data-le data-copy={JSON.stringify(s)}>
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="le-h" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+    <div class="le-layout">
+      <article class="le-sheet" aria-labelledby="le-sheet-title">
+        <header class="le-sheet__head">
+          <h2 id="le-sheet-title">{s.sheetTitle}</h2>
+          <span class="le-tag">{s.sampleTag}</span>
+        </header>
+        <ol class="le-clauses" data-le-list aria-label={s.clausesLabel}>
+          {s.clauses.map((c, i) => (
+            <li class:list={['le-clause', c.key && 'le-clause--key']}>
+              <button type="button" class="le-clause__head" aria-expanded="false" aria-controls={`le-${c.id}`} data-le-toggle={c.id}>
+                <span class="le-clause__num">{String(i + 1).padStart(2, '0')}</span>
+                <span class="le-clause__title">{c.title}</span>
+                {c.key && <span class="le-tag le-tag--key">{s.keyTag}</span>}
+              </button>
+              <p class="le-clause__text">{c.sample}</p>
+              <div class="le-note" id={`le-${c.id}`} hidden>
+                <h3>{s.meaning}</h3>
+                <p>{c.plain}</p>
+                <p class="le-note__ask"><span>{s.askTitle}:</span> {c.ask}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p class="le-guide"><strong>{s.guideTitle}.</strong> {s.guide}</p>
+      </article>
+
+      <aside class="kt-card le-questions" aria-labelledby="le-q-title">
+        <h2 id="le-q-title">{s.questionsTitle}</h2>
+        <p>{s.questionsText}</p>
+        <p class="kt-status" role="status" aria-live="polite" data-le-status>{s.pick}</p>
+        <ul class="kt-list" data-le-questions></ul>
+        <p class="le-none" data-le-none>{s.noQuestions}</p>
+        <h3 class="le-sub">{s.generalTitle}</h3>
+        <ul class="kt-list">
+          {general.map((q) => (
+            <li>
+              <label class="kt-choice"><input type="checkbox" /><span>{q}</span></label>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .le-layout { display: grid; gap: 24px; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 880px) { .le-layout { grid-template-columns: minmax(0, 1fr); } }
+  .le-sheet { min-width: 0; background: var(--sk-white); border: 1px solid var(--sk-line); border-radius: 6px; padding: clamp(20px, 3.5vw, 34px); box-shadow: 0 18px 34px -26px color-mix(in srgb, var(--sk-ink) 55%, transparent); }
+  .le-sheet__head { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; justify-content: space-between; padding-bottom: 14px; margin-bottom: 4px; border-bottom: 3px double var(--sk-line); }
+  .le-sheet__head h2 { margin: 0; font-size: 1.25rem; line-height: 1.35; }
+  .le-tag { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 10px; border: 1px solid var(--sk-brass-deep); border-radius: 999px; color: var(--sk-brass-deep); font-size: 13px; font-weight: 700; }
+  .le-clauses { list-style: none; margin: 0; padding: 0; }
+  .le-clause { position: relative; min-width: 0; padding-block: 2px; padding-inline-start: 16px; border-bottom: 1px dashed var(--sk-line); }
+  .le-clause--key::before { content: ''; position: absolute; inset-block: 12px; inset-inline-start: 0; width: 4px; border-radius: 2px; background: var(--sk-brass); }
+  .le-clause__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; min-height: 48px; margin: 0; padding: 10px 0; background: none; border: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+  .le-clause__head:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  .le-clause__head::after { content: '+'; order: 3; margin-inline-start: auto; font-size: 22px; line-height: 1; color: var(--sk-muted); }
+  .le-clause__head[aria-expanded='true']::after { content: '\2212'; }
+  .le-clause__num { min-width: 2ch; color: var(--sk-brass-deep); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .le-clause__title { flex: 1 1 auto; font-weight: 700; }
+  .le-clause__head .le-tag { order: 2; min-height: 24px; font-size: 12px; }
+  .le-clause__text { margin: 0 0 14px; font-size: 15px; line-height: 1.7; color: var(--sk-muted); overflow-wrap: anywhere; }
+  .le-note { margin: 0 0 16px; padding: 16px 18px; background: var(--sk-well); border-inline-start: 3px solid var(--sk-brass); border-radius: 6px; }
+  .le-note[hidden] { display: none; }
+  .le-note h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sk-brass-deep); }
+  .le-note p { margin: 0 0 10px; line-height: 1.65; }
+  .le-note p:last-child { margin-bottom: 0; }
+  .le-note__ask span { font-weight: 700; }
+  .le-guide { margin: 22px 0 0; padding-block-start: 16px; border-top: 1px solid var(--sk-line); font-size: 14px; line-height: 1.65; color: var(--sk-muted); }
+  .le-questions .kt-choice span { line-height: 1.5; overflow-wrap: anywhere; }
+  .le-questions .kt-list li { display: block; }
+  .le-questions .kt-list li .kt-choice { min-height: 44px; }
+  .le-questions h2 { margin: 0 0 10px; }
+  .le-questions .le-sub { margin: 18px 0 8px; font-size: 1rem; font-weight: 700; }
+  .le-none { color: var(--sk-muted); font-size: 14px; }
+  .le-none[hidden] { display: none; }
+</style>
+
+<script>
+  import { focusStep, openedClauses, toggle } from './logic';
+  import type { en } from './strings';
+
+  const root = document.querySelector<HTMLElement>('[data-le]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const s = JSON.parse(root.dataset.copy ?? '{}') as typeof en;
+    const heads = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-le-toggle]'));
+    const status = root.querySelector<HTMLElement>('[data-le-status]')!;
+    const list = root.querySelector<HTMLElement>('[data-le-questions]')!;
+    const none = root.querySelector<HTMLElement>('[data-le-none]')!;
+    let opened: string[] = [];
+
+    const render = () => {
+      for (const h of heads) {
+        const id = h.dataset.leToggle ?? '';
+        const on = opened.includes(id);
+        h.setAttribute('aria-expanded', String(on));
+        const note = root.querySelector<HTMLElement>(`#le-${CSS.escape(id)}`);
+        if (note) note.hidden = !on;
+      }
+      const shown = openedClauses(s.clauses, opened);
+      list.replaceChildren(...shown.map((c) => {
+        const li = document.createElement('li');
+        const label = document.createElement('label');
+        label.className = 'kt-choice';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        const text = document.createElement('span');
+        text.textContent = c.ask;
+        label.append(box, text);
+        li.append(label);
+        return li;
+      }));
+      none.hidden = shown.length > 0;
+      status.textContent = opened.length
+        ? s.status.replace('{n}', String(opened.length)).replace('{total}', String(s.clauses.length))
+        : s.pick;
+    };
+
+    heads.forEach((h) => h.addEventListener('click', () => {
+      opened = toggle(opened, h.dataset.leToggle ?? '');
+      render();
+    }));
+
+    root.querySelector('[data-le-list]')?.addEventListener('keydown', (e) => {
+      const ev = e as KeyboardEvent;
+      const i = heads.indexOf(document.activeElement as HTMLButtonElement);
+      const next = focusStep(i, ev.key, heads.length);
+      if (next === null) return;
+      ev.preventDefault();
+      heads[next].focus();
+    });
+
+    render();
+  }
+</script>

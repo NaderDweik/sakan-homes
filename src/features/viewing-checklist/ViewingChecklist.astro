@@ -3,10 +3,12 @@
 import { listings, areas } from '../../site/content';
 import { strings } from './strings';
 import { ASPECTS } from './logic';
+import { en as leaseEn, ar as leaseAr } from '../lease-explainer/strings';
 
 interface Props { lang: 'en' | 'ar'; }
 const { lang } = Astro.props;
 const s = strings[lang];
+const leaseText = (lang === 'ar' ? leaseAr : leaseEn).linkText;
 const levels = [0, 1, 2, 3, 4, 5];
 const rows = [
   { name: 'water', label: s.water },
@@ -34,6 +36,7 @@ const data = JSON.stringify({
     <p class="sk-kicker">{s.kicker}</p>
     <h1 class="sk-h1" id="cl-h" tabindex="-1" data-sk-title>{s.title}</h1>
     <p class="sk-lede sk-lede--sm">{s.lead}</p>
+    <p class="sk-block--tight"><a class="sk-link" href="#/lease">{leaseText}</a></p>
   </div>
 
   <div class="sk-wrap cl-page">
