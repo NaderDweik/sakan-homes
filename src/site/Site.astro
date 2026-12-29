@@ -16,6 +16,8 @@ import RentVsBuy from '../features/rent-vs-buy/RentVsBuy.astro';
 import ThemeToggle from '../features/evening-theme/ThemeToggle.astro';
 import ViewingChecklist from '../features/viewing-checklist/ViewingChecklist.astro';
 import LeaseExplainer from '../features/lease-explainer/LeaseExplainer.astro';
+import ShareShortlist from '../features/share-shortlist/ShareShortlist.astro';
+import { en as shareEn, ar as shareAr } from '../features/share-shortlist/strings';
 import { strings as checklist } from '../features/viewing-checklist/strings';
 import SunExposure from '../features/sun-exposure/SunExposure.astro';
 import { strings as sunTool } from '../features/sun-exposure/strings';
@@ -190,6 +192,7 @@ const roomPhotos = Object.fromEntries(
 
           <div class="sk-field sk-field--row">
             <label class="sk-check"><input id="sk-saved" type="checkbox" name="saved" /><span>{t.listings.filters.savedOnly}</span></label>
+            <a class="sk-link" href="#/shortlist">{lang === 'ar' ? shareAr.linkText : shareEn.linkText}</a>
           </div>
 
           <div class="sk-field">
@@ -308,6 +311,7 @@ const roomPhotos = Object.fromEntries(
     <!-- ================= VIEWING CHECKLIST ================= -->
     <ViewingChecklist lang={lang} />
     <LeaseExplainer lang={lang} />
+    <ShareShortlist lang={lang} />
 
     <!-- ================= SUN EXPOSURE ================= -->
     <SunExposure lang={lang} />
