@@ -1,0 +1,315 @@
+---
+// View #/shortlist. Without a link: your favourites, a share link, and the votes that came back.
+// With a list link: rank the flats and make a vote link. With a vote link: it is added to your votes.
+import type { Lang } from '../../types';
+import { listings, areas } from '../../site/content';
+import { en, ar } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = lang === 'ar' ? ar : en;
+const flats = Object.fromEntries(listings.map((l) => [l.id, {
+  title: l.title[lang],
+  area: areas.find((a) => a.id === l.area)?.name[lang] ?? l.area,
+  beds: l.beds,
+  sqm: l.sqm,
+  price: l.price,
+  rent: l.kind === 'rent',
+}]));
+---
+<section class="sk-view kt-view" data-view="shortlist" aria-labelledby="ss-h" hidden>
+  <div class="sk-wrap" data-ss data-copy={JSON.stringify(s)} data-flats={JSON.stringify(flats)}>
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="ss-h" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+
+    <div class="ss-owner" data-ss-owner>
+      <div class="ss-layout">
+        <section class="kt-card ss-own" aria-labelledby="ss-own-h">
+          <h2 id="ss-own-h">{s.ownTitle}</h2>
+          <ol class="ss-tickets" data-ss-own></ol>
+          <p class="ss-none" data-ss-own-empty>{s.ownEmpty}</p>
+          <div class="ss-share" data-ss-share>
+            <h3>{s.shareTitle}</h3>
+            <p>{s.shareText}</p>
+            <label class="kt-field"><span class="sr-only">{s.shareTitle}</span>
+              <input type="text" dir="ltr" readonly data-ss-link />
+            </label>
+            <button class="sk-btn sk-btn--ink" type="button" data-ss-copy>{s.copy}</button>
+          </div>
+        </section>
+
+        <aside class="kt-card ss-tally" aria-labelledby="ss-tally-h">
+          <h2 id="ss-tally-h">{s.tallyTitle}</h2>
+          <p>{s.tallyText}</p>
+          <ul class="ss-bars" data-ss-bars></ul>
+          <p class="ss-none" data-ss-tally-empty>{s.tallyEmpty}</p>
+          <p class="ss-voters" data-ss-voters></p>
+          <div class="ss-paste">
+            <label class="kt-field">{s.pasteLabel}
+              <input type="text" dir="ltr" autocomplete="off" spellcheck="false" data-ss-paste />
+            </label>
+            <div class="kt-row">
+              <button class="sk-btn sk-btn--ink" type="button" data-ss-add>{s.add}</button>
+              <button class="sk-btn sk-btn--ghost" type="button" data-ss-clear>{s.clear}</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <div class="ss-family" data-ss-family hidden>
+      <section class="kt-card ss-rank-card" aria-labelledby="ss-fam-h">
+        <h2 id="ss-fam-h">{s.familyTitle}</h2>
+        <p>{s.familyText}</p>
+        <ol class="ss-tickets" data-ss-rank></ol>
+        <label class="kt-field">{s.nameLabel}
+          <input type="text" maxlength="40" autocomplete="given-name" data-ss-name />
+        </label>
+        <button class="sk-btn sk-btn--ink" type="button" data-ss-make>{s.makeVote}</button>
+        <div class="ss-out" data-ss-out hidden>
+          <p>{s.voteReady}</p>
+          <label class="kt-field"><span class="sr-only">{s.voteLink}</span>
+            <input type="text" dir="ltr" readonly data-ss-vote />
+          </label>
+          <button class="sk-btn sk-btn--ghost" type="button" data-ss-copy-vote>{s.copy}</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="kt-status" role="status" aria-live="polite" data-ss-status></p>
+  </div>
+</section>
+
+<style is:global>
+  .ss-layout { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 880px) { .ss-layout { grid-template-columns: minmax(0, 1fr); } }
+  .ss-tickets { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; counter-reset: none; }
+  .ss-ticket { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; min-width: 0; padding: 14px 16px 14px 18px; background: var(--sk-white); border: 1px solid var(--sk-line); border-radius: 6px; }
+  .ss-ticket::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 4px; background: var(--sk-brass); border-radius: 6px 0 0 6px; }
+  .ss-ticket__rank { min-width: 2.2ch; font-family: 'Gilda Display', serif; font-size: 2rem; line-height: 1; color: var(--sk-brass-deep); text-align: center; font-variant-numeric: lining-nums; }
+  .ss-ticket__body { min-width: 0; }
+  .ss-ticket__title { display: block; font-weight: 700; overflow-wrap: anywhere; }
+  .ss-ticket__meta { display: block; font-size: 14px; color: var(--sk-muted); overflow-wrap: anywhere; }
+  .ss-ticket__btns { grid-column: 2; display: flex; gap: 8px; }
+  .ss-ticket__btns button { min-width: 44px; min-height: 44px; padding: 0 10px; font: inherit; font-weight: 700; color: inherit; background: transparent; border: 1px solid var(--sk-line); border-radius: 8px; cursor: pointer; }
+  .ss-ticket__btns button:disabled { opacity: 0.4; cursor: default; }
+  .ss-ticket__btns button:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  .ss-bars { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 14px; }
+  .ss-bars li { min-width: 0; }
+  .ss-bars__label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; margin-bottom: 6px; font-weight: 600; overflow-wrap: anywhere; }
+  .ss-bars__label small { font-weight: 400; color: var(--sk-muted); }
+  .ss-bar { display: block; height: 14px; background: var(--sk-well); border-radius: 999px; overflow: hidden; }
+  .ss-bar span { display: block; height: 100%; width: var(--w, 0%); min-width: 0; background: var(--sk-brass); border-radius: inherit; transition: width 0.4s var(--sk-ease, ease); }
+  @media (prefers-reduced-motion: reduce) { .ss-bar span { transition: none; } }
+  .ss-voters { margin: 4px 0 14px; font-size: 14px; color: var(--sk-muted); overflow-wrap: anywhere; }
+  .ss-share, .ss-paste { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--sk-line); }
+  .ss-share h3 { margin: 0 0 8px; font-size: 1rem; font-weight: 700; }
+  .ss-share p, .ss-out p { margin: 0 0 12px; line-height: 1.6; }
+  .ss-family { max-width: 760px; }
+  .ss-out { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--sk-line); }
+  .ss-out[hidden], .ss-owner[hidden], .ss-family[hidden] { display: none; }
+  .ss-own h2, .ss-tally h2, .ss-rank-card h2 { margin: 0 0 10px; }
+  .ss-tickets:empty { display: none; }
+  .ss-none { color: var(--sk-muted); font-size: 14px; }
+  .ss-none[hidden] { display: none; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ss-tally p { margin: 0 0 12px; line-height: 1.6; }
+  .ss-paste .kt-row { margin-top: 4px; }
+  [data-ss-link], [data-ss-vote], [data-ss-paste] { font-size: 14px; }
+</style>
+
+<script>
+  import { addVote, cleanName, cleanVotes, decodeShare, encodeShare, moveItem, payloadFrom, tally } from './logic';
+  import { cleanIds, loadKey, saveKey } from '../../site/logic';
+  import type { en } from './strings';
+
+  type Flat = { title: string; area: string; beds: number; sqm: number; price: number; rent: boolean };
+
+  const root = document.querySelector<HTMLElement>('[data-ss]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const s = JSON.parse(root.dataset.copy ?? '{}') as typeof en;
+    const flats = JSON.parse(root.dataset.flats ?? '{}') as Record<string, Flat>;
+    const known = Object.keys(flats);
+    const q = <T extends HTMLElement>(n: string) => root.querySelector<T>(`[data-ss-${n}]`)!;
+    const owner = q('owner'), family = q('family');
+    const own = q<HTMLOListElement>('own'), ownEmpty = q('own-empty'), share = q('share');
+    const link = q<HTMLInputElement>('link'), copy = q<HTMLButtonElement>('copy');
+    const bars = q<HTMLUListElement>('bars'), tallyEmpty = q('tally-empty'), voters = q('voters');
+    const paste = q<HTMLInputElement>('paste'), add = q<HTMLButtonElement>('add'), clear = q<HTMLButtonElement>('clear');
+    const rank = q<HTMLOListElement>('rank'), name = q<HTMLInputElement>('name'), make = q<HTMLButtonElement>('make');
+    const out = q('out'), voteOut = q<HTMLInputElement>('vote'), copyVote = q<HTMLButtonElement>('copy-vote');
+    const status = q('status');
+
+    let order: string[] = [];
+    let focusNext: { id: string; dir: -1 | 1 } | null = null;
+    const base = () => window.location.href.split('#')[0];
+    const say = (text: string) => { status.textContent = text; };
+    const fill = (tpl: string, vars: Record<string, string>) => Object.entries(vars).reduce((t, [k, v]) => t.replace(`{${k}}`, v), tpl);
+    const price = (f: Flat) => `${f.price.toLocaleString('en-US')} ${f.rent ? s.unitsMonth : s.unitsTotal}`;
+    const meta = (f: Flat) => [f.area, fill(s.beds, { n: String(f.beds) }), fill(s.sqm, { n: String(f.sqm) }), price(f)].join(' · ');
+
+    const ticket = (id: string, rankNo: number) => {
+      const f = flats[id];
+      const li = document.createElement('li');
+      li.className = 'ss-ticket';
+      const num = document.createElement('span');
+      num.className = 'ss-ticket__rank';
+      num.textContent = String(rankNo);
+      const body = document.createElement('span');
+      body.className = 'ss-ticket__body';
+      const t = document.createElement('span');
+      t.className = 'ss-ticket__title';
+      t.textContent = f.title;
+      const m = document.createElement('span');
+      m.className = 'ss-ticket__meta';
+      m.textContent = meta(f);
+      body.append(t, m);
+      li.append(num, body);
+      return li;
+    };
+
+    const readVotes = () => cleanVotes(loadKey<unknown>('votes', []), known);
+    const readOwn = () => cleanIds(loadKey<unknown>('saved', [])).filter((id) => id in flats);
+
+    const showOwner = () => {
+      family.hidden = true;
+      owner.hidden = false;
+      const ids = readOwn();
+      own.replaceChildren(...ids.map((id, i) => ticket(id, i + 1)));
+      ownEmpty.hidden = ids.length > 0;
+      share.hidden = ids.length === 0;
+      const enc = ids.length ? encodeShare({ v: 1, k: 'l', ids }) : null;
+      if (enc) {
+        link.value = `${base()}#/shortlist?d=${enc}`;
+      } else {
+        link.value = '';
+        if (ids.length) say(s.copyFail);
+      }
+      const votes = readVotes();
+      const rows = tally(votes, ids);
+      const top = Math.max(1, ...rows.map((r) => r.points));
+      bars.replaceChildren(...rows.map((r) => {
+        const li = document.createElement('li');
+        const label = document.createElement('div');
+        label.className = 'ss-bars__label';
+        const t = document.createElement('span');
+        t.textContent = flats[r.id].title;
+        const n = document.createElement('small');
+        n.textContent = `${fill(s.points, { n: String(r.points) })}, ${fill(r.firsts === 1 ? s.first : s.firsts, { n: String(r.firsts) })}`;
+        label.append(t, n);
+        const track = document.createElement('span');
+        track.className = 'ss-bar';
+        const fillBar = document.createElement('span');
+        fillBar.style.setProperty('--w', `${Math.round((r.points / top) * 100)}%`);
+        track.append(fillBar);
+        li.append(label, track);
+        return li;
+      }));
+      tallyEmpty.hidden = votes.length > 0;
+      const names = votes.map((v) => v.n || s.voterNameless);
+      voters.textContent = votes.length ? fill(s.voter, { names: names.join(', ') }) : '';
+    };
+
+    const drawRank = (focus: { id: string; dir: -1 | 1 } | null) => {
+      rank.replaceChildren(...order.map((id, i) => {
+        const li = ticket(id, i + 1);
+        const btns = document.createElement('div');
+        btns.className = 'ss-ticket__btns';
+        for (const dir of [-1, 1] as const) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.ssId = id;
+          b.dataset.ssDir = String(dir);
+          b.textContent = dir < 0 ? '↑' : '↓';
+          const label = dir < 0 ? s.up : s.down;
+          b.setAttribute('aria-label', `${label}: ${flats[id].title}`);
+          b.title = label;
+          b.disabled = dir < 0 ? i === 0 : i === order.length - 1;
+          btns.append(b);
+        }
+        li.append(btns);
+        return li;
+      }));
+      if (focus) {
+        const target = rank.querySelector<HTMLButtonElement>(`button[data-ss-id="${CSS.escape(focus.id)}"][data-ss-dir="${focus.dir}"]:not([disabled])`);
+        target?.focus();
+      }
+    };
+
+    const showFamily = (ids: string[]) => {
+      owner.hidden = true;
+      family.hidden = false;
+      order = ids;
+      out.hidden = true;
+      drawRank(null);
+    };
+
+    const handleLink = () => {
+      const raw = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('d');
+      if (raw === null) {
+        showOwner();
+        return;
+      }
+      const shared = decodeShare(raw, known);
+      if (shared?.k === 'l') return showFamily(shared.ids);
+      if (shared?.k === 'v') {
+        saveKey('votes', addVote(readVotes(), shared));
+        // Keep the vote out of the address bar, so a reload cannot bring back a vote that was cleared.
+        history.replaceState(null, '', `${base()}#/shortlist`);
+        showOwner();
+        say(shared.n ? fill(s.added, { name: shared.n }) : s.addedNameless);
+        return;
+      }
+      showOwner();
+      say(s.badLink);
+    };
+
+    copy.addEventListener('click', () => copyText(link.value));
+    copyVote.addEventListener('click', () => copyText(voteOut.value));
+    const copyText = (text: string) => {
+      const ok = () => say(s.copied);
+      const fail = () => { say(s.copyFail); };
+      if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(ok, fail);
+      else fail();
+    };
+
+    add.addEventListener('click', () => {
+      const shared = decodeShare(payloadFrom(paste.value), known);
+      if (shared?.k !== 'v') return say(s.notVote);
+      saveKey('votes', addVote(readVotes(), shared));
+      paste.value = '';
+      showOwner();
+      say(shared.n ? fill(s.added, { name: shared.n }) : s.addedNameless);
+    });
+    clear.addEventListener('click', () => {
+      saveKey('votes', []);
+      showOwner();
+      say(s.cleared);
+    });
+
+    rank.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-ss-id]');
+      if (!b || b.disabled) return;
+      const id = b.dataset.ssId ?? '';
+      const dir = Number(b.dataset.ssDir) as -1 | 1;
+      const i = order.indexOf(id);
+      order = moveItem(order, i, dir);
+      focusNext = { id, dir };
+      drawRank(focusNext);
+    });
+
+    make.addEventListener('click', () => {
+      if (/\d{5,}|@/.test(name.value.replace(/[\s().+-]/g, ''))) return say(s.nameDigits);
+      const enc = encodeShare({ v: 1, k: 'v', n: cleanName(name.value), o: order });
+      if (!enc) return say(s.badLink);
+      voteOut.value = `${base()}#/shortlist?d=${enc}`;
+      out.hidden = false;
+      say(s.voteReady);
+    });
+
+    window.addEventListener('hashchange', handleLink);
+    handleLink();
+  }
+</script>
