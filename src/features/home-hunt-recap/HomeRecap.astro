@@ -1,0 +1,211 @@
+---
+// View #/recap: a recap card of this year's viewings, areas and kept flats. Drawn on a canvas in the page language.
+import type { Lang } from '../../types';
+import { areas, listings } from '../../site/content';
+import { en, ar } from './strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const s = lang === 'ar' ? ar : en;
+const areaNames = Object.fromEntries(areas.map((a) => [a.id, a.name[lang]]));
+const areaOf = Object.fromEntries(listings.map((l) => [l.id, l.area]));
+---
+<section class="sk-view kt-view" data-view="recap" aria-labelledby="hr-h" hidden>
+  <div class="sk-wrap" data-hr data-lang={lang} data-copy={JSON.stringify(s)} data-areas={JSON.stringify(areaNames)} data-area-of={JSON.stringify(areaOf)}>
+    <p class="sk-kicker">{s.kicker}</p>
+    <h1 class="sk-h1" id="hr-h" tabindex="-1">{s.title}</h1>
+    <p class="kt-lead">{s.lead}</p>
+    <div class="hr-layout">
+      <div class="kt-card hr-controls">
+        <h2 class="hr-h2">{s.yearLabel}</h2>
+        <div class="kt-row hr-years" role="group" aria-label={s.yearLabel}>
+          <button type="button" class="hr-year" aria-pressed="true" data-hr-year="0"></button>
+          <button type="button" class="hr-year" aria-pressed="false" data-hr-year="1"></button>
+        </div>
+        <p class="hr-note" data-hr-note hidden>{s.sampleNote}</p>
+        <p class="hr-summary" data-hr-summary aria-live="polite"></p>
+        <button class="sk-btn sk-btn--ink" type="button" data-hr-download>{s.download}</button>
+        <p class="kt-status" role="status" aria-live="polite" data-hr-status></p>
+      </div>
+      <figure class="hr-card">
+        <canvas data-hr-canvas width="1080" height="1350" role="img"></canvas>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .hr-layout { display: grid; gap: 26px; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); align-items: start; }
+  @media (max-width: 860px) { .hr-layout { grid-template-columns: minmax(0, 1fr); } }
+  .hr-controls h2.hr-h2 { margin: 0 0 12px; font-size: 1.2rem; }
+  .hr-years { margin-bottom: 18px; }
+  .hr-year { min-width: 96px; min-height: 48px; padding: 0 18px; font: inherit; font-weight: 700; color: inherit; background: transparent; border: 1px solid var(--sk-line); border-radius: 999px; cursor: pointer; }
+  .hr-year[aria-pressed='true'] { background: var(--sk-ink); color: var(--sk-paper); border-color: var(--sk-ink); }
+  .hr-year:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+  .hr-note { padding: 12px 14px; border-inline-start: 3px solid var(--sk-brass); background: var(--sk-well); border-radius: 6px; line-height: 1.6; }
+  .hr-note[hidden] { display: none; }
+  .hr-summary { margin: 16px 0 18px; font-size: 1.1rem; line-height: 1.6; }
+  .hr-card { margin: 0; padding: 14px; background: var(--sk-white); border: 1px solid var(--sk-line); border-radius: 6px; box-shadow: 0 18px 34px -26px color-mix(in srgb, var(--sk-ink) 55%, transparent); max-width: 440px; justify-self: center; width: 100%; box-sizing: border-box; }
+  .hr-card canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; }
+</style>
+
+<script>
+  import { cleanIds, cleanViewings, loadKey, localToday } from '../../site/logic';
+  import { barShares, buildRecap, sampleRecap, yearChoices, type Recap } from './logic';
+  import type { en } from './strings';
+
+  const W = 1080, H = 1350;
+  const root = document.querySelector<HTMLElement>('[data-hr]');
+  if (root) init(root);
+
+  function init(root: HTMLElement) {
+    const s = JSON.parse(root.dataset.copy ?? '{}') as typeof en;
+    const lang = root.dataset.lang === 'ar' ? 'ar' : 'en';
+    const names = JSON.parse(root.dataset.areas ?? '{}') as Record<string, string>;
+    const areaOf = JSON.parse(root.dataset.areaOf ?? '{}') as Record<string, string>;
+    const q = <T extends HTMLElement>(n: string) => root.querySelector<T>(`[data-hr-${n}]`)!;
+    const canvas = q<HTMLCanvasElement>('canvas');
+    const yearBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-hr-year]'));
+    const note = q('note'), summary = q('summary'), download = q<HTMLButtonElement>('download'), status = q('status');
+    let pick = 0;
+    let current: Recap | null = null;
+    let seq = 0;
+    const fill = (tpl: string, vars: Record<string, string | number>) =>
+      Object.entries(vars).reduce((t, [k, v]) => t.replace(`{${k}}`, String(v)), tpl);
+
+    /** Reads the visitor's own data and today's years when called, never once at load. */
+    const load = (): { years: [number, number]; recap: Recap } => {
+      const years = yearChoices(new Date());
+      const year = years[pick];
+      const viewings = cleanViewings(loadKey<unknown>('viewings', []));
+      const saved = cleanIds(loadKey<unknown>('saved', []));
+      const real = buildRecap(year, viewings, saved, areaOf, { thisYear: years[0], today: localToday() });
+      return { years, recap: real.sample ? sampleRecap(year) : real };
+    };
+
+    const cssVar = (host: Element, name: string, fallback: string) => getComputedStyle(host).getPropertyValue(name).trim() || fallback;
+
+    async function drawCard(r: Recap, mine: number): Promise<HTMLCanvasElement | null> {
+      await document.fonts.ready;
+      const rtl = lang === 'ar';
+      const head = rtl ? '"Amiri"' : '"Gilda Display"';
+      const body = rtl ? '"Mada"' : '"Karla"';
+      await Promise.all([
+        document.fonts.load(`400 120px ${head}`), document.fonts.load(`700 120px ${head}`),
+        document.fonts.load(`400 30px ${body}`), document.fonts.load(`700 30px ${body}`),
+      ]).catch(() => undefined);
+      if (mine !== seq) return null;
+      const host = document.querySelector('.sk') ?? document.documentElement;
+      const paper = cssVar(host, '--sk-paper', '#f3efe6');
+      const ink = cssVar(host, '--sk-ink', '#0f1d19');
+      const brass = cssVar(host, '--sk-brass', '#b8924a');
+      const brassDeep = cssVar(host, '--sk-brass-deep', '#8a6a2f');
+      const muted = cssVar(host, '--sk-muted', '#55625c');
+      const well = cssVar(host, '--sk-well', '#ece8df');
+      const card = cssVar(host, '--sk-white', '#fbf9f4');
+      const c = canvas.getContext('2d');
+      if (!c) return null;
+      canvas.width = W;
+      canvas.height = H;
+      c.direction = rtl ? 'rtl' : 'ltr';
+      // Positions are measured from the reading start, so the same layout mirrors for Arabic.
+      const px = (x: number) => (rtl ? W - x : x);
+      const box = (x0: number, w: number) => (rtl ? W - x0 - w : x0);
+      const text = (t: string, x0: number, y: number, font: string, color: string, align: CanvasTextAlign = 'left') => {
+        c.font = font;
+        c.fillStyle = color;
+        c.textAlign = rtl ? (align === 'left' ? 'right' : align === 'right' ? 'left' : 'center') : align;
+        c.fillText(t, px(x0), y);
+      };
+      c.fillStyle = paper;
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = card;
+      c.fillRect(40, 40, W - 80, H - 80);
+      c.strokeStyle = brass;
+      c.lineWidth = 3;
+      c.strokeRect(40, 40, W - 80, H - 80);
+
+      text(s.cardKicker.toUpperCase(), 100, 150, `700 30px ${body}`, brassDeep);
+      if (r.sample) {
+        c.strokeStyle = brass;
+        c.lineWidth = 3;
+        c.strokeRect(box(760, 220), 108, 220, 56);
+        text(s.sampleBadge, 870, 144, `700 26px ${body}`, brassDeep, 'center');
+      }
+
+      text(String(r.year), 100, 380, `400 230px ${head}`, ink);
+      text(String(r.viewings), 100, 650, `400 150px ${head}`, ink);
+      text(String(r.areas.length), 400, 650, `400 150px ${head}`, ink);
+      text(String(r.kept), 700, 650, `400 150px ${head}`, ink);
+      text(s.viewings, 100, 720, `400 30px ${body}`, muted);
+      text(s.areas, 400, 720, `400 30px ${body}`, muted);
+      text(s.kept, 700, 720, `400 30px ${body}`, muted);
+      c.fillStyle = brass;
+      c.fillRect(box(100, 880), 770, 880, 2);
+      if (r.areas.length === 0) {
+        text(s.noAreas, 100, 830, `400 34px ${body}`, muted);
+      }
+      const shown = r.areas;
+      const shares = barShares(shown);
+      shown.forEach((a, i) => {
+        const y = 812 + i * 62;
+        text(names[a.id] ?? a.id, 100, y, `400 32px ${body}`, ink);
+        text(String(a.count), 980, y, `700 32px ${body}`, brassDeep, 'right');
+        c.fillStyle = well;
+        c.fillRect(box(100, 880), y + 18, 880, 14);
+        c.fillStyle = brass;
+        c.fillRect(box(100, 880 * shares[i]), y + 18, 880 * shares[i], 14);
+      });
+      text(s.cardBrand, 100, 1290, `400 28px ${body}`, muted);
+      if (r.sample) text(s.cardSample, 980, 1290, `400 28px ${body}`, muted, 'right');
+      return canvas;
+    }
+
+    const paint = async () => {
+      const mine = ++seq;
+      const { years, recap } = load();
+      current = recap;
+      yearBtns.forEach((b, i) => {
+        b.textContent = String(years[i]);
+        b.setAttribute('aria-pressed', String(i === pick));
+      });
+      note.hidden = !recap.sample;
+      const list = recap.areas.map((a) => names[a.id] ?? a.id).join(lang === 'ar' ? '، ' : ', ');
+      const line = fill(s.summary, { year: recap.year, v: recap.viewings, a: recap.areas.length, k: recap.kept });
+      summary.textContent = recap.areas.length ? `${line} ${list}.` : line;
+      canvas.setAttribute('aria-label', `${recap.year}: ${line}`);
+      try {
+        await drawCard(recap, mine);
+      } catch {
+        if (mine === seq) status.textContent = s.drawFail;
+      }
+    };
+
+    yearBtns.forEach((b, i) => b.addEventListener('click', () => {
+      pick = i;
+      void paint();
+    }));
+
+    download.addEventListener('click', () => {
+      canvas.toBlob((blob) => {
+        if (!blob || !current) {
+          status.textContent = s.drawFail;
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `home-hunt-${current.year}-${lang}.png`;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        status.textContent = s.downloaded;
+      }, 'image/png');
+    });
+
+    window.addEventListener('hashchange', () => {
+      if (window.location.hash.startsWith('#/recap')) void paint();
+    });
+    void paint();
+  }
+</script>

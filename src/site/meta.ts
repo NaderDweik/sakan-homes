@@ -39,6 +39,7 @@ export const meta: DemoMeta = {
       'Privacy centre: see, export, restore or delete everything saved on the device',
       'Lease explainer: key clauses of a sample lease in plain words, and questions to ask',
       'Share shortlist: send favourite flats by link, family ranks them and sends a vote back',
+      'Home hunt recap: a card of your viewings, areas and kept flats for this year or last',
     ],
     ar: [
       'إعلانات قابلة للتصفية مع شريط سعر وترتيب',
@@ -61,12 +62,13 @@ export const meta: DemoMeta = {
       'مركز الخصوصية: عرض كل ما حُفظ على الجهاز أو تصديره أو استعادته أو حذفه',
       'شارح عقد الإيجار: البنود المهمة في عقد تجريبي بكلمات بسيطة، والأسئلة التي تطرحها',
       'القائمة المختصرة: أرسل الشقق المفضلة برابط، ويرتّبها أهلك ويرسلون تصويتهم',
+      'ملخص بحث السكن: بطاقة بمعايناتك والمناطق التي زرتها والشقق المحفوظة لهذه السنة أو السابقة',
     ],
   },
-  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit', 'moving', 'searches', 'commute', 'split', 'comfort', 'offline', 'privacy', 'lease', 'shortlist'],
+  views: ['', 'listings', 'property', 'compare', 'calc', 'visit', 'areas', 'true-cost', 'rent-buy', 'checklist', 'sun', 'fit', 'moving', 'searches', 'commute', 'split', 'comfort', 'offline', 'privacy', 'lease', 'shortlist', 'recap'],
   pages: {
-    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure', 'Will it fit', 'Moving planner', 'Saved searches', 'Commute finder', 'Flatmate split', 'Comfort settings', 'Offline app', 'Privacy centre', 'Lease explainer', 'Share shortlist'],
-    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة', 'هل تتسع', 'مخطط الانتقال', 'عمليات البحث المحفوظة', 'حاسبة المواصلات', 'تقسيم بين شركاء السكن', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'شرح عقد الإيجار', 'القائمة المختصرة'],
+    en: ['Home', 'Listings', 'Property', 'Compare', 'Calculator', 'Viewings', 'Area matcher', 'True cost', 'Rent or buy', 'Viewing checklist', 'Sun exposure', 'Will it fit', 'Moving planner', 'Saved searches', 'Commute finder', 'Flatmate split', 'Comfort settings', 'Offline app', 'Privacy centre', 'Lease explainer', 'Share shortlist', 'Home hunt recap'],
+    ar: ['الرئيسية', 'الإعلانات', 'تفاصيل الشقة', 'مقارنة', 'الحاسبة', 'المعاينات', 'مطابقة المنطقة', 'التكلفة الحقيقية', 'تأجير أم شراء', 'قائمة الفحص', 'الشمس في الشقة', 'هل تتسع', 'مخطط الانتقال', 'عمليات البحث المحفوظة', 'حاسبة المواصلات', 'تقسيم بين شركاء السكن', 'إعدادات الراحة', 'التطبيق دون إنترنت', 'مركز الخصوصية', 'شرح عقد الإيجار', 'القائمة المختصرة', 'ملخص بحث السكن'],
   },
   palette: [
     { name: { en: 'Green-black', ar: 'أخضر أسود' }, hex: '#0f1d19' },
